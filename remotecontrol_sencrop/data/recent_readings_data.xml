@@ -1,0 +1,652 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="remotecontrol_sencrop_action_get_recent_readings" model="remotecontrol.action">
+            <field name="name">SENCROP: Get Recent Readings</field>
+            <field name="remote_id" ref="remotecontrol_sencrop"/>
+            <field name="active">True</field>
+            <field name="rate_limit_seconds">0.0</field>
+            <field name="max_retries">1</field>
+            <field name="readonly">True</field>
+            <field name="code"><![CDATA[import base64
+import datetime
+import json
+import logging
+import math
+import time
+from urllib import urlencode
+from xml.sax.saxutils import escape
+
+from dateutil import parser as date_parser
+from odoo import api as odoo_api
+from odoo.tools import float_compare
+
+_logger = logging.getLogger('remotecontrol_sencrop')
+started = time.time()
+Remote = self.remote_id
+Reading = env['mdm.measurement.device.sensor.reading'].with_context(
+    active_test=False)
+# Detailed JSON audit only for "Test" runs (procedure or action).
+AUDIT = bool(env.context.get('remotecontrol_test_run'))
+REQUEST_PAUSE_SECONDS = 0.65
+MAX_CONSECUTIVE_API_ERRORS = 3
+# Sencrop rejects the whole request when one measure name is unknown.
+ENUM_ERROR = u'HTTP 400 E_NOT_IN_ENUM'
+# Extra calls allowed per run to isolate rejected measures.
+MAX_RECOVERY_CALLS = 100
+# The API rejects any other size (E_NOT_IN_ENUM). It applies per measure:
+# 100 observations per depth every ~15 min cover ~25 h.
+ALLOWED_PAGE_SIZES = (10, 50, 100, 500, 1000)
+DEFAULT_PAGE_SIZE = 100
+DEFAULT_WINDOW_HOURS = 16
+problems = []
+# Non-blocking configuration issues: reported, never posted on their own.
+warnings = []
+# Measure names rejected by the API in this run (the enum is global).
+rejected_measures = set()
+
+# Per-instance tuning in connection_params:
+# {"applicationId": ..., "recent": {"page_size": 100, "window_hours": 16}}
+# Invalid values never stop the run: defaults are used and reported.
+try:
+    recent_cfg = json.loads(Remote.connection_params or '{}').get('recent')
+except (AttributeError, TypeError, ValueError):
+    recent_cfg = None
+if not isinstance(recent_cfg, dict):
+    if recent_cfg is not None:
+        problems.append(u'Invalid "recent" configuration, using defaults')
+    recent_cfg = {}
+
+
+def config_int(key, default, is_valid):
+    try:
+        value = int(recent_cfg.get(key, default))
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not is_valid(value):
+        problems.append(u'Invalid recent.%s %r, using %s' % (
+            key, recent_cfg.get(key), default))
+        value = default
+    return value
+
+
+PAGE_SIZE = config_int('page_size', DEFAULT_PAGE_SIZE,
+                       lambda value: value in ALLOWED_PAGE_SIZES)
+WINDOW_HOURS = config_int('window_hours', DEFAULT_WINDOW_HOURS,
+                          lambda value: 1 <= value <= 168)
+
+api_base = (base_url or 'https://api.sencrop.com/v1').rstrip('/')
+now = datetime.datetime.utcnow()
+before_date = now.strftime('%Y-%m-%dT%H:%M:%S.000Z')
+window_start = (now - datetime.timedelta(hours=WINDOW_HOURS)).strftime(
+    '%Y-%m-%d %H:%M:%S')
+token = bag.get('token')
+partner_id = bag.get('partner_id')
+headers = {
+    'Authorization': 'Bearer %s' % token,
+    'Accept': 'application/json',
+}
+summary = {
+    'page_size': PAGE_SIZE, 'window_hours': WINDOW_HOURS,
+    'window_not_covered': 0, 'possible_gaps': 0,
+    'devices_planned': 0, 'devices_queried': 0, 'devices_no_data': 0,
+    'api_calls': 0, 'api_errors': 0, 'db_errors': 0,
+    'created': 0, 'updated': 0, 'unchanged': 0,
+    'outside_window': 0, 'over_page_size': 0,
+    'discarded': 0, 'invalid': 0, 'unmapped': 0,
+    'stopped_early': u'', 'duration_seconds': 0,
+    'invalid_measures': 0, 'recovery_calls': 0,
+}
+
+if not token or not partner_id:
+    summary['stopped_early'] = u'Token or partner_id missing in bag'
+else:
+    # Transaction-scoped lock: avoids two runs writing the same readings.
+    env.cr.execute('SELECT pg_try_advisory_xact_lock(%s, %s)',
+                   (int(Remote.id), 2061126))
+    if not env.cr.fetchone()[0]:
+        summary['stopped_early'] = (
+            u'Another Sencrop synchronization is running')
+
+audit = None
+if AUDIT:
+    audit = {
+        'note': ('Test run: database writes are rolled back. Decisions show '
+                 'what a real run would do.'),
+        'remote_id': Remote.id,
+        'started_at_utc': now.strftime('%Y-%m-%d %H:%M:%S'),
+        'config': {
+            'connection_params_recent': recent_cfg,
+            'page_size': PAGE_SIZE,
+            'window_hours': WINDOW_HOURS,
+            'window_start_utc': window_start,
+            'before_date': before_date,
+            'api_base': api_base,
+            'request_pause_seconds': REQUEST_PAUSE_SECONDS,
+            'max_consecutive_api_errors': MAX_CONSECUTIVE_API_ERRORS,
+        },
+        'sensors_plan': bag.get('sensors_plan') or [],
+        'devices': [],
+    }
+
+
+def fmt_error(error):
+    try:
+        return unicode(error)
+    except Exception:
+        return repr(error)
+
+
+def to_odoo_datetime(source):
+    try:
+        stamp = date_parser.parse(source)
+    except Exception:
+        return None
+    if stamp.tzinfo is not None:
+        stamp = stamp.astimezone(pytz.UTC).replace(tzinfo=None)
+    return stamp.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def fetch_raw(device_code, measures, trace=None):
+    url = '%s/users/%s/devices/%s/data/raw?%s' % (
+        api_base, partner_id, device_code, urlencode([
+            ('size', PAGE_SIZE),
+            ('beforeDate', before_date),
+            ('measures', ','.join(measures)),
+        ]))
+    for attempt in range(3):
+        time.sleep(REQUEST_PAUSE_SECONDS)
+        summary['api_calls'] += 1
+        # The token travels in a header, so the URL is safe to audit.
+        step = {'attempt': attempt + 1, 'url': url}
+        if trace is not None:
+            trace.append(step)
+        request_started = time.time()
+        try:
+            response = request_retry('GET', url, headers=headers, timeout=35)
+        except Exception as error:
+            step['seconds'] = round(time.time() - request_started, 3)
+            step['error'] = fmt_error(error)
+            return None, u'network: %s' % fmt_error(error)[:140]
+        step['seconds'] = round(time.time() - request_started, 3)
+        status = response.status_code
+        step['status'] = status
+        if status >= 400:
+            step['body'] = (response.text or u'')[:2000]
+        if status in (429, 500, 502, 503, 504) and attempt < 2:
+            try:
+                delay = float(response.headers.get('Retry-After') or 0)
+            except (TypeError, ValueError):
+                delay = 0
+            time.sleep(min(max(delay, 2 ** (attempt + 1)), 60))
+            continue
+        if status >= 400:
+            body = response.text or u''
+            if status == 400 and u'E_NOT_IN_ENUM' in body:
+                return None, ENUM_ERROR
+            return None, u'HTTP %s: %s' % (status, body[:100])
+        try:
+            data = response.json()
+        except ValueError:
+            step['body'] = (response.text or u'')[:2000]
+            return None, u'invalid JSON response'
+        if not isinstance(data, list):
+            return None, u'unexpected response (list expected)'
+        return data, None
+    return None, u'retry limit reached'
+
+
+def fetch_device(device_code, measures, trace=None):
+    # One grouped call per device. Only when Sencrop rejects a measure
+    # name (E_NOT_IN_ENUM) the group is split until the rejected names are
+    # isolated, so a misconfigured sensor never blocks the valid ones.
+    rejected = [name for name in measures if name in rejected_measures]
+    valid = [name for name in measures if name not in rejected_measures]
+    pending = [valid] if valid else []
+    observations = []
+    error = None
+    first_call = True
+    while pending:
+        names = pending.pop(0)
+        if not first_call:
+            if summary['recovery_calls'] >= MAX_RECOVERY_CALLS:
+                error = u'recovery call budget reached'
+                break
+            summary['recovery_calls'] += 1
+        first_call = False
+        raw, error = fetch_raw(device_code, names, trace)
+        if error == ENUM_ERROR:
+            error = None
+            if len(names) == 1:
+                rejected.append(names[0])
+                rejected_measures.add(names[0])
+            else:
+                middle = len(names) // 2
+                pending[0:0] = [names[:middle], names[middle:]]
+            continue
+        if error:
+            # Auth, rate limit or server errors are not split further.
+            break
+        observations.extend(raw)
+    return observations, sorted(rejected), error
+
+
+def log_obs(obs_log, obs, decision, **extra):
+    if obs_log is not None:
+        entry = {'raw': obs, 'decision': decision}
+        entry.update(extra)
+        obs_log.append(entry)
+
+
+def parse_page(raw, sensor_by_measure, obs_log=None):
+    # Returns the observations to save (inside the window and at most
+    # PAGE_SIZE newest per sensor) plus per-sensor stats of the response.
+    by_sensor = {}
+    raw_counts = {}
+    valid = []
+    for obs in raw:
+        if not isinstance(obs, dict):
+            summary['invalid'] += 1
+            log_obs(obs_log, obs, 'invalid', reason='not an object')
+            continue
+        try:
+            sensor_id = sensor_by_measure.get(obs.get('type'))
+        except TypeError:
+            sensor_id = None
+        if not sensor_id:
+            summary['unmapped'] += 1
+            log_obs(obs_log, obs, 'unmapped')
+            continue
+        raw_counts[sensor_id] = raw_counts.get(sensor_id, 0) + 1
+        if obs.get('discarded') is True:
+            summary['discarded'] += 1
+            log_obs(obs_log, obs, 'discarded', sensor_id=sensor_id)
+            continue
+        measurement_time = to_odoo_datetime(obs.get('date'))
+        try:
+            value = float(str(obs.get('value')).replace(',', '.'))
+        except (TypeError, ValueError):
+            value = None
+        if (not measurement_time or value is None or
+                math.isnan(value) or math.isinf(value)):
+            summary['invalid'] += 1
+            log_obs(obs_log, obs, 'invalid', sensor_id=sensor_id,
+                    reason='bad date or value')
+            continue
+        values = by_sensor.setdefault(sensor_id, {})
+        # Odoo stores seconds: keep the first observation of each second.
+        if measurement_time in values:
+            log_obs(obs_log, obs, 'duplicate_second', sensor_id=sensor_id,
+                    measurement_time=measurement_time)
+            continue
+        values[measurement_time] = value
+        valid.append((obs, sensor_id, measurement_time, value))
+    parsed = {}
+    stats = {}
+    for sensor_id, values in by_sensor.items():
+        times = sorted(values, reverse=True)
+        stats[sensor_id] = {
+            'raw_count': raw_counts.get(sensor_id, 0),
+            'full': raw_counts.get(sensor_id, 0) >= PAGE_SIZE,
+            'times': times,
+        }
+        in_window = [stamp for stamp in times if stamp >= window_start]
+        kept = in_window[:PAGE_SIZE]
+        summary['outside_window'] += len(times) - len(in_window)
+        summary['over_page_size'] += len(in_window) - len(kept)
+        for stamp in kept:
+            parsed[(sensor_id, stamp)] = values[stamp]
+    for obs, sensor_id, measurement_time, value in valid:
+        if (sensor_id, measurement_time) in parsed:
+            decision = 'kept'
+        elif measurement_time < window_start:
+            decision = 'outside_window'
+        else:
+            decision = 'over_page_size'
+        log_obs(obs_log, obs, decision, sensor_id=sensor_id,
+                measurement_time=measurement_time, value=value)
+    return parsed, stats
+
+
+def save_page(parsed):
+    counts = {'created': 0, 'updated': 0, 'unchanged': 0, 'db_errors': 0}
+    decisions = {}
+    if not parsed:
+        return counts, decisions
+    times = [key[1] for key in parsed]
+    # Plain read: up to PAGE_SIZE rows per sensor, no recordset overhead.
+    existing = Reading.search_read([
+        ('sensor_id', 'in', list(set(key[0] for key in parsed))),
+        ('measurement_time', '>=', min(times)),
+        ('measurement_time', '<=', max(times)),
+    ], ['sensor_id', 'measurement_time', 'value', 'raw_value',
+        'measurement_transformation_type'])
+    existing_by_key = dict(
+        ((row['sensor_id'][0], row['measurement_time']), row)
+        for row in existing)
+    for key in sorted(parsed):
+        sensor_id, measurement_time = key
+        value = parsed[key]
+        old = existing_by_key.get(key)
+        if old:
+            # 'value' is transformed; the API value matches 'raw_value'.
+            old_value = (old['raw_value']
+                         if old['measurement_transformation_type']
+                         else old['value'])
+            if float_compare(old_value, value, precision_digits=4) == 0:
+                counts['unchanged'] += 1
+                if AUDIT:
+                    decisions[key] = {'decision': 'unchanged',
+                                      'stored_value': old_value}
+                continue
+        try:
+            with env.cr.savepoint():
+                if old:
+                    Reading.browse(old['id']).write({
+                        'value': value,
+                        'remotecontrol_origin_id': Remote.id,
+                    })
+                else:
+                    Reading.create({
+                        'sensor_id': sensor_id,
+                        'measurement_time': measurement_time,
+                        'value': value,
+                        'remotecontrol_origin_id': Remote.id,
+                    })
+            counts['updated' if old else 'created'] += 1
+            if AUDIT:
+                decisions[key] = {
+                    'decision': 'updated' if old else 'created',
+                    'stored_value': old_value if old else None,
+                }
+        except Exception as error:
+            env.clear()
+            counts['db_errors'] += 1
+            if AUDIT:
+                decisions[key] = {'decision': 'db_error',
+                                  'error': fmt_error(error)}
+            _logger.error('[Sencrop] Recent: sensor=%s time=%s: %s',
+                          sensor_id, measurement_time, fmt_error(error))
+    return counts, decisions
+
+
+def check_coverage(device_code, stats, sensor_log=None):
+    # Must run before save_page: compares the response with stored history.
+    if not stats:
+        return
+    env.cr.execute(
+        'SELECT sensor_id, max(measurement_time) '
+        'FROM mdm_measurement_device_sensor_reading '
+        'WHERE sensor_id IN %s GROUP BY sensor_id', (tuple(stats),))
+    # Odoo 10 cursors return timestamps as 'YYYY-MM-DD HH:MM:SS' strings.
+    last_stored = dict(
+        (sensor_id, str(last)[:19]) for sensor_id, last in env.cr.fetchall())
+    for sensor_id, stat in sorted(stats.items()):
+        oldest = stat['times'][-1]
+        # Full page for this measure: the API may have older observations
+        # inside the window that page_size did not include.
+        not_covered = stat['full'] and oldest > window_start
+        if not_covered:
+            summary['window_not_covered'] += 1
+            problems.append(
+                u'%s: sensor %s only covered since %s UTC, increase '
+                u'recent.page_size' % (device_code, sensor_id, oldest))
+        last = last_stored.get(sensor_id)
+        # Readings newer than the last stored one but ignored by the window,
+        # or not returned at all: a hole remains (e.g. cron interruption).
+        gap = bool(last) and (
+            any(last < stamp < window_start for stamp in stat['times']) or
+            (stat['full'] and oldest > last))
+        if gap:
+            # Warning only: recent readings are imported anyway and the
+            # historical hole is left for a separate recovery.
+            summary['possible_gaps'] += 1
+            in_window = len([stamp for stamp in stat['times']
+                             if stamp >= window_start])
+            problems.append(
+                u'%s: sensor %s historical gap kept (last stored %s UTC, '
+                u'newest in API %s UTC, %s readings inside the window)'
+                % (device_code, sensor_id, last, stat['times'][0],
+                   in_window))
+        if sensor_log is not None:
+            sensor_log[str(sensor_id)] = {
+                'raw_count': stat['raw_count'],
+                'valid_count': len(stat['times']),
+                'page_full': stat['full'],
+                'oldest_utc': oldest,
+                'newest_utc': stat['times'][0],
+                'last_stored_utc': last,
+                'window_not_covered': not_covered,
+                'possible_gap': gap,
+            }
+
+
+devices = {}
+for item in bag.get('sensors_plan') or []:
+    if not isinstance(item, dict):
+        continue
+    device_code = item.get('device_code')
+    measure = item.get('measure')
+    sensor_id = item.get('sensor_id')
+    if not (item.get('device_id') and device_code and measure and sensor_id):
+        summary['invalid'] += 1
+        continue
+    measures = devices.setdefault((item['device_id'], device_code), {})
+    if measures.get(measure, sensor_id) != sensor_id:
+        problems.append(u'%s: measure %s mapped to several sensors' % (
+            device_code, measure))
+    else:
+        measures[measure] = sensor_id
+summary['devices_planned'] = len(devices)
+if summary['stopped_early']:
+    devices = {}
+
+consecutive_api_errors = 0
+for (device_id, device_code), sensor_by_measure in sorted(devices.items()):
+    device_log = trace = obs_log = sensor_log = None
+    if AUDIT:
+        trace, obs_log, sensor_log = [], [], {}
+        device_log = {
+            'device_id': device_id,
+            'device_code': device_code,
+            'measures': sensor_by_measure,
+            'requests': trace,
+            'sensors': sensor_log,
+            'observations': obs_log,
+        }
+        audit['devices'].append(device_log)
+    try:
+        raw, rejected, error = fetch_device(
+            device_code, sorted(sensor_by_measure), trace)
+    except Exception as unexpected:
+        raw, rejected = [], []
+        error = u'unexpected: %s' % fmt_error(unexpected)[:140]
+    summary['devices_queried'] += 1
+    if device_log is not None:
+        device_log['raw_count'] = len(raw)
+        device_log['error'] = error
+        device_log['rejected_measures'] = rejected
+    for measure in rejected:
+        summary['invalid_measures'] += 1
+        warnings.append(
+            u'%s: measure %s not accepted by Sencrop (sensor %s), skipped'
+            % (device_code, measure, sensor_by_measure[measure]))
+    if error:
+        summary['api_errors'] += 1
+        problems.append(u'%s: %s' % (device_code, error))
+        _logger.warning('[Sencrop] Recent: device=%s %s', device_code, error)
+        # Repeated errors are systemic (outage, rate limit): stop instead
+        # of hitting the API once per remaining device.
+        consecutive_api_errors = 0 if raw else consecutive_api_errors + 1
+    else:
+        consecutive_api_errors = 0
+        if not raw and len(rejected) < len(sensor_by_measure):
+            summary['devices_no_data'] += 1
+    if raw:
+        try:
+            with env.cr.savepoint():
+                parsed, stats = parse_page(raw, sensor_by_measure, obs_log)
+                check_coverage(device_code, stats, sensor_log)
+                counts, decisions = save_page(parsed)
+        except Exception as error:
+            env.clear()
+            summary['db_errors'] += 1
+            problems.append(u'%s: %s' % (device_code, fmt_error(error)[:100]))
+            _logger.exception('[Sencrop] Recent: device=%s', device_code)
+            if device_log is not None:
+                device_log['error'] = u'database: %s' % fmt_error(error)
+        else:
+            for counter, amount in counts.items():
+                summary[counter] += amount
+            if device_log is not None:
+                device_log['counts'] = counts
+                for entry in obs_log:
+                    if entry['decision'] == 'kept':
+                        entry.update(decisions.get(
+                            (entry['sensor_id'], entry['measurement_time']),
+                            {}))
+    if error and (error.startswith(u'HTTP 401') or
+                  consecutive_api_errors >= MAX_CONSECUTIVE_API_ERRORS):
+        summary['stopped_early'] = error
+        break
+
+summary['duration_seconds'] = int(round(time.time() - started))
+summary['problems'] = problems[:30]
+summary['warnings'] = warnings[:30]
+_logger.info('[Sencrop] Recent readings summary: %s',
+             json.dumps(summary, sort_keys=True))
+
+# The cron runs hourly: the chatter only gets a message when something
+# needs attention. Test runs are rolled back and use the JSON audit instead.
+needs_attention = (
+    summary['stopped_early'] or summary['api_errors'] or
+    summary['db_errors'] or summary['window_not_covered'] or
+    summary['possible_gaps'] or problems)
+if needs_attention and not AUDIT:
+    lines = [
+        (u'Devices queried', u'%s/%s' % (
+            summary['devices_queried'], summary['devices_planned'])),
+        (u'Page size', PAGE_SIZE),
+        (u'Window', u'%s hours' % WINDOW_HOURS),
+        (u'API calls', summary['api_calls']),
+        (u'New readings', summary['created']),
+        (u'Updated readings', summary['updated']),
+        (u'Unchanged (duplicates)', summary['unchanged']),
+        (u'Ignored (outside window)', summary['outside_window']),
+        (u'Ignored (over page size)', summary['over_page_size']),
+        (u'Devices without data', summary['devices_no_data']),
+        (u'Window not covered', summary['window_not_covered']),
+        (u'Possible gaps', summary['possible_gaps']),
+        (u'API errors', summary['api_errors']),
+        (u'Invalid measures skipped', summary['invalid_measures']),
+        (u'Recovery calls', summary['recovery_calls']),
+        (u'Database errors', summary['db_errors']),
+        (u'Duration', u'%s s' % summary['duration_seconds']),
+    ]
+    body = u'<p><strong>SENCROP Recent Readings</strong></p><ul>%s</ul>' % (
+        u''.join(u'<li>%s: %s</li>' % line for line in lines))
+    if summary['stopped_early']:
+        body += u'<p>Stopped early: %s</p>' % escape(
+            summary['stopped_early'])
+    if problems:
+        body += u'<p>Problems:</p><ul>%s</ul>' % u''.join(
+            u'<li>%s</li>' % escape(problem) for problem in problems[:10])
+    if warnings:
+        body += u'<p>Warnings:</p><ul>%s</ul>' % u''.join(
+            u'<li>%s</li>' % escape(warning) for warning in warnings[:10])
+    # A chatter failure must never roll back the saved readings.
+    try:
+        with env.cr.savepoint():
+            Remote.message_post(body=body)
+    except Exception as error:
+        env.clear()
+        _logger.error('[Sencrop] Recent: summary not posted: %s',
+                      fmt_error(error))
+
+if AUDIT:
+    audit['summary'] = summary
+    audit['problems'] = problems
+    audit['warnings'] = warnings
+    audit['finished_at_utc'] = datetime.datetime.utcnow().strftime(
+        '%Y-%m-%d %H:%M:%S')
+    audit_name = 'sencrop_recent_audit_%s.json' % now.strftime(
+        '%Y%m%d_%H%M%S')
+    # Test runs are rolled back: store the audit from its own transaction.
+    try:
+        content = json.dumps(audit, indent=2, sort_keys=True, default=repr)
+        with env.registry.cursor() as audit_cr:
+            odoo_api.Environment(audit_cr, env.uid, {})[
+                'ir.attachment'].create({
+                    'name': audit_name,
+                    'datas_fname': audit_name,
+                    'datas': base64.b64encode(content),
+                    'mimetype': 'application/json',
+                    'res_model': 'remotecontrol',
+                    'res_id': Remote.id,
+                })
+        bag['sencrop_audit_attachment'] = audit_name
+    except Exception as error:
+        bag['sencrop_audit_attachment'] = u'not stored: %s' % fmt_error(error)
+        _logger.exception('[Sencrop] Recent: audit not stored')
+
+# Do not expose credentials in the procedure test summary.
+bag.pop('token', None)
+bag.pop('me', None)
+bag['sencrop_recent_summary'] = summary
+]]></field>
+        </record>
+
+        <record id="remotecontrol_sencrop_procedure_recent" model="remotecontrol.procedure">
+            <field name="name">SENCROP: Get Recent Readings</field>
+            <field name="remote_id" ref="remotecontrol_sencrop"/>
+            <field name="active">True</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="readonly">True</field>
+            <field name="procedure_for_readings" eval="False"/>
+        </record>
+
+        <record id="remotecontrol_sencrop_step_recent_10_token" model="remotecontrol.step">
+            <field name="name">Get Token</field>
+            <field name="procedure_id" ref="remotecontrol_sencrop_procedure_recent"/>
+            <field name="action_id" ref="remotecontrol_sencrop_action_get_token"/>
+            <field name="sequence">10</field>
+        </record>
+
+        <record id="remotecontrol_sencrop_step_recent_20_devices" model="remotecontrol.step">
+            <field name="name">Get Devices Plan</field>
+            <field name="procedure_id" ref="remotecontrol_sencrop_procedure_recent"/>
+            <field name="action_id" ref="remotecontrol_sencrop_action_get_devices"/>
+            <field name="sequence">20</field>
+        </record>
+
+        <record id="remotecontrol_sencrop_step_recent_30_readings" model="remotecontrol.step">
+            <field name="name">Get Recent Readings</field>
+            <field name="procedure_id" ref="remotecontrol_sencrop_procedure_recent"/>
+            <field name="action_id" ref="remotecontrol_sencrop_action_get_recent_readings"/>
+            <field name="sequence">30</field>
+        </record>
+
+        <!-- Inactive by default: enable after validating a manual run. -->
+        <record id="remotecontrol_sencrop_cron_recent" model="ir.cron">
+            <field name="name">RemoteControl: SENCROP: Get Recent Readings</field>
+            <field name="model">remotecontrol.procedure</field>
+            <field name="function">run</field>
+            <field name="args" eval="'([%s])' % ref('remotecontrol_sencrop_procedure_recent')"/>
+            <field name="active" eval="False"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="nextcall" eval="(datetime.utcnow() + timedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="daylight_saving_time_resistant" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+
+        <record id="remotecontrol_sencrop_procedure_recent" model="remotecontrol.procedure">
+            <field name="cron_id" ref="remotecontrol_sencrop_cron_recent"/>
+        </record>
+
+    </data>
+</odoo>
