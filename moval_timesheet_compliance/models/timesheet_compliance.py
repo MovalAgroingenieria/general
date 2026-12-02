@@ -5,8 +5,10 @@
 import ast
 import json
 import logging
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from urllib.parse import quote
+
+import pytz
 
 from odoo import _, api, fields, models
 from odoo.tools import format_date
@@ -276,21 +278,45 @@ class TimesheetCompliance(models.Model):
     # Recompute on timesheet/attendance changes
     # -------------------------------------------------------------------------
     @api.model
+    def _compliance_tz(self, employee):
+        """Timezone of the employee's working day (UTC when none is configured)."""
+        tz_name = (
+            employee.tz
+            or employee.resource_calendar_id.tz
+            or employee.company_id.resource_calendar_id.tz
+            or self.env.user.tz
+        )
+        try:
+            return pytz.timezone(tz_name) if tz_name else pytz.utc
+        except pytz.UnknownTimeZoneError:
+            return pytz.utc
+
+    @api.model
+    def _compliance_day_bounds_utc(self, day, employee):
+        """Naive UTC datetimes [start, end) of the employee's local calendar day.
+
+        Datetimes are stored in UTC while compliance and timesheet dates are local
+        calendar days, so the day must be localized before filtering check-ins.
+        """
+        tz = self._compliance_tz(employee)
+        day = fields.Date.to_date(day)
+
+        def to_utc(value):
+            local_midnight = tz.localize(datetime.combine(value, time.min))
+            return local_midnight.astimezone(pytz.utc).replace(tzinfo=None)
+
+        return to_utc(day), to_utc(day + timedelta(days=1))
+
+    @api.model
     def _compliance_date_for_attendance_checkin(self, check_in, employee):
-        """Calendar date matching :meth:`_get_attendance_hours` bucketing of check_in."""
+        """Local calendar date of check_in, matching :meth:`_get_attendance_hours`."""
         if not check_in or not employee:
             return False
         ci = fields.Datetime.to_datetime(check_in)
         if not ci:
             return False
-        base = fields.Date.to_date(ci)
-        for delta in (-1, 0, 1):
-            d = base + timedelta(days=delta)
-            start = fields.Datetime.to_datetime(d)
-            end = fields.Datetime.to_datetime(d + timedelta(days=1))
-            if start <= ci < end:
-                return d
-        return base
+        tz = self._compliance_tz(employee)
+        return pytz.utc.localize(ci).astimezone(tz).date()
 
     @api.model
     def recompute_employee_date_pairs(self, pairs):
@@ -510,8 +536,7 @@ class TimesheetCompliance(models.Model):
         return generic - excl
 
     def _get_attendance_hours(self, employee, day):
-        start_dt = fields.Datetime.to_datetime(day)
-        end_dt = fields.Datetime.to_datetime(day + timedelta(days=1))
+        start_dt, end_dt = self._compliance_day_bounds_utc(day, employee)
         attendances = self.env["hr.attendance"].search(
             [
                 ("employee_id", "=", employee.id),
@@ -1261,8 +1286,7 @@ class TimesheetCompliance(models.Model):
     def action_open_attendances(self):
         """Open attendances for this employee on the same calendar day."""
         self.ensure_one()
-        start_dt = fields.Datetime.to_datetime(self.date)
-        end_dt = fields.Datetime.to_datetime(self.date + timedelta(days=1))
+        start_dt, end_dt = self._compliance_day_bounds_utc(self.date, self.employee_id)
         return {
             "type": "ir.actions.act_window",
             "name": _("Attendances: %(employee)s - %(date)s")

@@ -14,6 +14,7 @@ from . import (
     test_f1_timer_watchdog,
     test_f2_timer_checkout_hook,
     test_g1_public_employee_access,
+    test_g2_local_day_bounds,
     test_links_domain_serialization,
     test_qa_business_risk,
     test_ux_action_contexts,
