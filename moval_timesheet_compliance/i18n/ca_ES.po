@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 16.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-02-26 22:23+0000\n"
-"PO-Revision-Date: 2026-02-26 22:23+0000\n"
+"POT-Creation-Date: 2026-12-02 11:50+0000\n"
+"PO-Revision-Date: 2026-12-02 11:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -19,11 +19,11 @@ msgstr ""
 #: model:mail.template,body_html:moval_timesheet_compliance.mail_template_timesheet_compliance_daily
 msgid ""
 "<div>\n"
-"                <p>Hello <t t-esc=\"object.employee_id.name\"/>,</p>\n"
+"                <p>Hello <t t-esc=\"object.employee_id.name\"></t>,</p>\n"
 "                <p>\n"
 "                    Below is your timesheet compliance summary for\n"
 "                    <b>\n"
-"                        <t t-esc=\"object.date\"/>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
 "                    </b>.\n"
 "                </p>\n"
 "\n"
@@ -31,31 +31,31 @@ msgid ""
 "                <ul>\n"
 "                    <li>\n"
 "                        <b>Date:</b>\n"
-"                        <t t-esc=\"object.date\"/>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Telework:</b>\n"
-"                        <t t-esc=\"'Yes' if object.telework else 'No'\"/>\n"
+"                        <t t-esc=\"'Yes' if object.telework else 'No'\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Attendance hours:</b>\n"
-"                        <t t-esc=\"ctx.get('attendance_hours_fmt', object.attendance_hours)\"/>\n"
+"                        <t t-esc=\"ctx.get('attendance_hours_fmt', object.attendance_hours)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Timesheet hours:</b>\n"
-"                        <t t-esc=\"ctx.get('timesheet_hours_fmt', object.timesheet_hours)\"/>\n"
+"                        <t t-esc=\"ctx.get('timesheet_hours_fmt', object.timesheet_hours)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Timesheet entries:</b>\n"
-"                        <t t-esc=\"ctx.get('timesheet_entries_count', 0)\"/>\n"
+"                        <t t-esc=\"ctx.get('timesheet_entries_count', 0)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Delta:</b>\n"
-"                        <t t-esc=\"ctx.get('delta_hours_fmt', object.delta_hours)\"/>\n"
+"                        <t t-esc=\"ctx.get('delta_hours_fmt', object.delta_hours)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>State:</b>\n"
-"                        <t t-esc=\"object.state\"/>\n"
+"                        <t t-esc=\"object.state\"></t>\n"
 "                    </li>\n"
 "                </ul>\n"
 "\n"
@@ -68,15 +68,15 @@ msgid ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <t t-set=\"project_rows\" t-value=\"ctx.get('project_rows', [])\"/>\n"
+"                        <t t-set=\"project_rows\" t-value=\"ctx.get('project_rows', [])\"></t>\n"
 "                        <t t-if=\"project_rows\">\n"
 "                            <t t-foreach=\"project_rows\" t-as=\"row\">\n"
 "                                <tr>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('project_name')\"/>\n"
+"                                        <t t-esc=\"row.get('project_name')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"/>\n"
+"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"></t>\n"
 "                                    </td>\n"
 "                                </tr>\n"
 "                            </t>\n"
@@ -99,18 +99,18 @@ msgid ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <t t-set=\"task_rows\" t-value=\"ctx.get('task_rows', [])\"/>\n"
+"                        <t t-set=\"task_rows\" t-value=\"ctx.get('task_rows', [])\"></t>\n"
 "                        <t t-if=\"task_rows\">\n"
 "                            <t t-foreach=\"task_rows[:10]\" t-as=\"row\">\n"
 "                                <tr>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('task_name')\"/>\n"
+"                                        <t t-esc=\"row.get('task_name')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"/>\n"
+"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"></t>\n"
 "                                    </td>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('note')\"/>\n"
+"                                        <t t-esc=\"row.get('note')\"></t>\n"
 "                                    </td>\n"
 "                                </tr>\n"
 "                            </t>\n"
@@ -123,32 +123,32 @@ msgid ""
 "                    </tbody>\n"
 "                </table>\n"
 "\n"
-"                <h3>Generic allocation (non-project / &quot;drawer&quot; time)</h3>\n"
-"                <t t-set=\"g_pct\" t-value=\"object.generic_pct\"/>\n"
+"                <h3>Generic allocation (non-project / \"drawer\" time)</h3>\n"
+"                <t t-set=\"g_pct\" t-value=\"object.generic_pct\"></t>\n"
 "                <ul>\n"
 "                    <li>\n"
 "                        <b>Generic hours:</b>\n"
-"                        <t t-esc=\"ctx.get('generic_hours_fmt', object.generic_hours)\"/>\n"
+"                        <t t-esc=\"ctx.get('generic_hours_fmt', object.generic_hours)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Generic %:</b>\n"
-"                        <t t-esc=\"ctx.get('generic_pct_fmt', g_pct)\"/>\n"
+"                        <t t-esc=\"ctx.get('generic_pct_fmt', g_pct)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Min hours to evaluate:</b>\n"
-"                        <t t-esc=\"ctx.get('generic_min_hours', 0)\"/>\n"
+"                        <t t-esc=\"ctx.get('generic_min_hours', 0)\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Warn threshold %:</b>\n"
-"                        <t t-esc=\"ctx.get('generic_warn_pct', 0)\"/>%\n"
+"                        <t t-esc=\"ctx.get('generic_warn_pct', 0)\"></t>%\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Issue threshold %:</b>\n"
-"                        <t t-esc=\"ctx.get('generic_issue_pct', 0)\"/>%\n"
+"                        <t t-esc=\"ctx.get('generic_issue_pct', 0)\"></t>%\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Generic state:</b>\n"
-"                        <t t-esc=\"object.generic_state\"/>\n"
+"                        <t t-esc=\"object.generic_state\"></t>\n"
 "                    </li>\n"
 "                </ul>\n"
 "\n"
@@ -156,15 +156,163 @@ msgid ""
 "                    <a t-att-href=\"ctx.get('my_timesheets_url') or '#'\">View your timesheet lines for this day</a>\n"
 "                </p>\n"
 "                <p>\n"
-"                    <a t-att-href=\"ctx.get('compliance_form_url') or '#'\">Open this day&apos;s compliance record</a>\n"
+"                    <a t-att-href=\"ctx.get('compliance_form_url') or '#'\">Open this day's compliance record</a>\n"
 "                </p>\n"
 "\n"
 "                <p>Kind regards,</p>\n"
 "                <p>\n"
-"                    <t t-esc=\"object.company_id.name\"/>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
 "                </p>\n"
 "            </div>\n"
+"        "
 msgstr ""
+"<div>\n"
+"                <p>Hola <t t-esc=\"object.employee_id.name\"></t>,</p>\n"
+"                <p>\n"
+"                    A continuació teniu el vostre resum de compliment de parts d'hores del\n"
+"                    <b>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
+"                    </b>.\n"
+"                </p>\n"
+"\n"
+"                <h3>Resum</h3>\n"
+"                <ul>\n"
+"                    <li>\n"
+"                        <b>Data:</b>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Teletreball:</b>\n"
+"                        <t t-esc=\"'Sí' if object.telework else 'No'\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Hores d'assistència:</b>\n"
+"                        <t t-esc=\"ctx.get('attendance_hours_fmt', object.attendance_hours)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Hores imputades:</b>\n"
+"                        <t t-esc=\"ctx.get('timesheet_hours_fmt', object.timesheet_hours)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Línies de part:</b>\n"
+"                        <t t-esc=\"ctx.get('timesheet_entries_count', 0)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Diferència:</b>\n"
+"                        <t t-esc=\"ctx.get('delta_hours_fmt', object.delta_hours)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Estat:</b>\n"
+"                        <t t-esc=\"object.state\"></t>\n"
+"                    </li>\n"
+"                </ul>\n"
+"\n"
+"                <h3>Hores per projecte</h3>\n"
+"                <table border=\"1\" cellspacing=\"0\" cellpadding=\"6\">\n"
+"                    <thead>\n"
+"                        <tr>\n"
+"                            <th align=\"left\">Projecte</th>\n"
+"                            <th align=\"right\">Hores</th>\n"
+"                        </tr>\n"
+"                    </thead>\n"
+"                    <tbody>\n"
+"                        <t t-set=\"project_rows\" t-value=\"ctx.get('project_rows', [])\"></t>\n"
+"                        <t t-if=\"project_rows\">\n"
+"                            <t t-foreach=\"project_rows\" t-as=\"row\">\n"
+"                                <tr>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('project_name')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"></t>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </t>\n"
+"                        </t>\n"
+"                        <t t-else=\"\">\n"
+"                            <tr>\n"
+"                                <td colspan=\"2\">No hi ha parts d'hores per a aquest dia.</td>\n"
+"                            </tr>\n"
+"                        </t>\n"
+"                    </tbody>\n"
+"                </table>\n"
+"\n"
+"                <h3>Tasques principals (màx. 10)</h3>\n"
+"                <table border=\"1\" cellspacing=\"0\" cellpadding=\"6\">\n"
+"                    <thead>\n"
+"                        <tr>\n"
+"                            <th align=\"left\">Tasca</th>\n"
+"                            <th align=\"right\">Hores</th>\n"
+"                            <th align=\"left\">Nota</th>\n"
+"                        </tr>\n"
+"                    </thead>\n"
+"                    <tbody>\n"
+"                        <t t-set=\"task_rows\" t-value=\"ctx.get('task_rows', [])\"></t>\n"
+"                        <t t-if=\"task_rows\">\n"
+"                            <t t-foreach=\"task_rows[:10]\" t-as=\"row\">\n"
+"                                <tr>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('task_name')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('hours_fmt', row.get('hours'))\"></t>\n"
+"                                    </td>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('note')\"></t>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </t>\n"
+"                        </t>\n"
+"                        <t t-else=\"\">\n"
+"                            <tr>\n"
+"                                <td colspan=\"3\">No s'han trobat detalls de tasques.</td>\n"
+"                            </tr>\n"
+"                        </t>\n"
+"                    </tbody>\n"
+"                </table>\n"
+"\n"
+"                <h3>Imputació genèrica (temps sense projecte / «calaix»)</h3>\n"
+"                <t t-set=\"g_pct\" t-value=\"object.generic_pct\"></t>\n"
+"                <ul>\n"
+"                    <li>\n"
+"                        <b>Hores genèriques:</b>\n"
+"                        <t t-esc=\"ctx.get('generic_hours_fmt', object.generic_hours)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>% genèric:</b>\n"
+"                        <t t-esc=\"ctx.get('generic_pct_fmt', g_pct)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Hores mínimes per avaluar:</b>\n"
+"                        <t t-esc=\"ctx.get('generic_min_hours', 0)\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Llindar d'avís %:</b>\n"
+"                        <t t-esc=\"ctx.get('generic_warn_pct', 0)\"></t>%\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Llindar d'incidència %:</b>\n"
+"                        <t t-esc=\"ctx.get('generic_issue_pct', 0)\"></t>%\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Estat genèric:</b>\n"
+"                        <t t-esc=\"object.generic_state\"></t>\n"
+"                    </li>\n"
+"                </ul>\n"
+"\n"
+"                <p>\n"
+"                    <a t-att-href=\"ctx.get('my_timesheets_url') or '#'\">Veure les vostres línies de part d'aquest dia</a>\n"
+"                </p>\n"
+"                <p>\n"
+"                    <a t-att-href=\"ctx.get('compliance_form_url') or '#'\">Obrir el registre de compliment d'aquest dia</a>\n"
+"                </p>\n"
+"\n"
+"                <p>Salutacions cordials,</p>\n"
+"                <p>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
+"                </p>\n"
+"            </div>\n"
+"        "
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,body_html:moval_timesheet_compliance.mail_template_timesheet_compliance_e3_weekly
@@ -175,11 +323,11 @@ msgid ""
 "                <p>\n"
 "                    Generic allocation (non-project hours) for\n"
 "                    <b>\n"
-"                        <t t-esc=\"ctx.get('department_name','')\"/>\n"
+"                        <t t-esc=\"ctx.get('department_name','')\"></t>\n"
 "                    </b>\n"
-"                    <t t-esc=\"ctx.get('date_from','')\"/>\n"
+"                    <t t-esc=\"ctx.get('date_from','')\"></t>\n"
 "                    to\n"
-"                    <t t-esc=\"ctx.get('date_to','')\"/>\n"
+"                    <t t-esc=\"ctx.get('date_to','')\"></t>\n"
 "                    .\n"
 "                </p>\n"
 "\n"
@@ -194,20 +342,20 @@ msgid ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <t t-set=\"employee_rows\" t-value=\"ctx.get('employee_rows', [])\"/>\n"
+"                        <t t-set=\"employee_rows\" t-value=\"ctx.get('employee_rows', [])\"></t>\n"
 "                        <t t-if=\"employee_rows\">\n"
 "                            <t t-foreach=\"employee_rows\" t-as=\"row\">\n"
 "                                <tr>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('employee_name')\"/>\n"
+"                                        <t t-esc=\"row.get('employee_name')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('total_hours')\"/>\n"
+"                                        <t t-esc=\"row.get('total_hours')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('generic_hours')\"/>\n"
+"                                        <t t-esc=\"row.get('generic_hours')\"></t>\n"
 "                                    </td>\n"
-"                                    <td align=\"right\"><t t-esc=\"row.get('generic_pct')\"/>%\n"
+"                                    <td align=\"right\"><t t-esc=\"row.get('generic_pct')\"></t>%\n"
 "                                    </td>\n"
 "                                </tr>\n"
 "                            </t>\n"
@@ -228,10 +376,74 @@ msgid ""
 "\n"
 "                <p>Kind regards,</p>\n"
 "                <p>\n"
-"                    <t t-esc=\"object.company_id.name\"/>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
 "                </p>\n"
 "            </div>\n"
+"        "
 msgstr ""
+"<div>\n"
+"                <p>Hola,</p>\n"
+"\n"
+"                <p>\n"
+"                    Imputació genèrica (hores sense projecte) de\n"
+"                    <b>\n"
+"                        <t t-esc=\"ctx.get('department_name','')\"></t>\n"
+"                    </b>\n"
+"                    <t t-esc=\"ctx.get('date_from','')\"></t>\n"
+"                    a\n"
+"                    <t t-esc=\"ctx.get('date_to','')\"></t>\n"
+"                    .\n"
+"                </p>\n"
+"\n"
+"                <h3>Per empleat</h3>\n"
+"                <table border=\"1\" cellspacing=\"0\" cellpadding=\"6\">\n"
+"                    <thead>\n"
+"                        <tr>\n"
+"                            <th align=\"left\">Empleat</th>\n"
+"                            <th align=\"right\">Hores totals</th>\n"
+"                            <th align=\"right\">Hores genèriques</th>\n"
+"                            <th align=\"right\">% genèric</th>\n"
+"                        </tr>\n"
+"                    </thead>\n"
+"                    <tbody>\n"
+"                        <t t-set=\"employee_rows\" t-value=\"ctx.get('employee_rows', [])\"></t>\n"
+"                        <t t-if=\"employee_rows\">\n"
+"                            <t t-foreach=\"employee_rows\" t-as=\"row\">\n"
+"                                <tr>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('employee_name')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('total_hours')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('generic_hours')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\"><t t-esc=\"row.get('generic_pct')\"></t>%\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </t>\n"
+"                        </t>\n"
+"                        <t t-else=\"\">\n"
+"                            <tr>\n"
+"                                <td colspan=\"4\">Sense dades.</td>\n"
+"                            </tr>\n"
+"                        </t>\n"
+"                    </tbody>\n"
+"                </table>\n"
+"\n"
+"                <p>\n"
+"                    <t t-if=\"ctx.get('pivot_url')\">\n"
+"                        <a t-att-href=\"ctx.get('pivot_url')\">Obrir l'anàlisi de compliment (taula dinàmica) d'aquest departament i període</a>\n"
+"                    </t>\n"
+"                </p>\n"
+"\n"
+"                <p>Salutacions cordials,</p>\n"
+"                <p>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
+"                </p>\n"
+"            </div>\n"
+"        "
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,body_html:moval_timesheet_compliance.mail_template_timesheet_compliance_b2_manager
@@ -242,11 +454,11 @@ msgid ""
 "                <p>\n"
 "                    Open timesheet compliance incidents for\n"
 "                    <b>\n"
-"                        <t t-esc=\"ctx.get('department_name', '')\"/>\n"
+"                        <t t-esc=\"ctx.get('department_name', '')\"></t>\n"
 "                    </b>\n"
 "                    on\n"
 "                    <b>\n"
-"                        <t t-esc=\"ctx.get('target_date', '')\"/>\n"
+"                        <t t-esc=\"ctx.get('target_date', '')\"></t>\n"
 "                    </b>.\n"
 "                </p>\n"
 "\n"
@@ -266,35 +478,35 @@ msgid ""
 "                        </tr>\n"
 "                    </thead>\n"
 "                    <tbody>\n"
-"                        <t t-set=\"incident_rows\" t-value=\"ctx.get('incident_rows', [])\"/>\n"
+"                        <t t-set=\"incident_rows\" t-value=\"ctx.get('incident_rows', [])\"></t>\n"
 "                        <t t-if=\"incident_rows\">\n"
 "                            <t t-foreach=\"incident_rows\" t-as=\"row\">\n"
-"                                <t t-set=\"row_state\" t-value=\"row.get('state', '')\"/>\n"
-"                                <t t-set=\"row_style\" t-value=\"'background-color: #fff3cd' if row_state == 'warn' else ('background-color: #f8d7da' if row_state == 'issue' else '')\"/>\n"
+"                                <t t-set=\"row_state\" t-value=\"row.get('state', '')\"></t>\n"
+"                                <t t-set=\"row_style\" t-value=\"'background-color: #fff3cd' if row_state == 'warn' else ('background-color: #f8d7da' if row_state == 'issue' else '')\"></t>\n"
 "                                <tr t-att-style=\"row_style\">\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('employee_name', '')\"/>\n"
+"                                        <t t-esc=\"row.get('employee_name', '')\"></t>\n"
 "                                    </td>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('telework', '')\"/>\n"
+"                                        <t t-esc=\"row.get('telework', '')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('attendance_hours_fmt', row.get('attendance_hours', 0))\"/>\n"
+"                                        <t t-esc=\"row.get('attendance_hours_fmt', row.get('attendance_hours', 0))\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('timesheet_hours_fmt', row.get('timesheet_hours', 0))\"/>\n"
+"                                        <t t-esc=\"row.get('timesheet_hours_fmt', row.get('timesheet_hours', 0))\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('delta_hours_fmt', row.get('delta_hours', 0))\"/>\n"
+"                                        <t t-esc=\"row.get('delta_hours_fmt', row.get('delta_hours', 0))\"></t>\n"
 "                                    </td>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('state', '')\"/>\n"
+"                                        <t t-esc=\"row.get('state', '')\"></t>\n"
 "                                    </td>\n"
 "                                    <td align=\"right\">\n"
-"                                        <t t-esc=\"row.get('generic_pct_fmt', row.get('generic_pct', 0))\"/>\n"
+"                                        <t t-esc=\"row.get('generic_pct_fmt', row.get('generic_pct', 0))\"></t>\n"
 "                                    </td>\n"
 "                                    <td>\n"
-"                                        <t t-esc=\"row.get('generic_state', '')\"/>\n"
+"                                        <t t-esc=\"row.get('generic_state', '')\"></t>\n"
 "                                    </td>\n"
 "                                    <td>\n"
 "                                        <t t-if=\"row.get('detail_url')\">\n"
@@ -321,10 +533,100 @@ msgid ""
 "\n"
 "                <p>Kind regards,</p>\n"
 "                <p>\n"
-"                    <t t-esc=\"object.company_id.name\"/>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
 "                </p>\n"
 "            </div>\n"
+"        "
 msgstr ""
+"<div>\n"
+"                <p>Hola,</p>\n"
+"\n"
+"                <p>\n"
+"                    Incidències obertes de compliment de parts de\n"
+"                    <b>\n"
+"                        <t t-esc=\"ctx.get('department_name', '')\"></t>\n"
+"                    </b>\n"
+"                    del\n"
+"                    <b>\n"
+"                        <t t-esc=\"ctx.get('target_date', '')\"></t>\n"
+"                    </b>.\n"
+"                </p>\n"
+"\n"
+"                <h3>Incidències</h3>\n"
+"                <table border=\"1\" cellspacing=\"0\" cellpadding=\"6\">\n"
+"                    <thead>\n"
+"                        <tr>\n"
+"                            <th align=\"left\">Empleat</th>\n"
+"                            <th align=\"left\">Teletreball</th>\n"
+"                            <th align=\"right\">Assistència</th>\n"
+"                            <th align=\"right\">Parts</th>\n"
+"                            <th align=\"right\">Diferència</th>\n"
+"                            <th align=\"left\">Estat</th>\n"
+"                            <th align=\"right\">% genèric</th>\n"
+"                            <th align=\"left\">Estat genèric</th>\n"
+"                            <th align=\"left\">Detall</th>\n"
+"                        </tr>\n"
+"                    </thead>\n"
+"                    <tbody>\n"
+"                        <t t-set=\"incident_rows\" t-value=\"ctx.get('incident_rows', [])\"></t>\n"
+"                        <t t-if=\"incident_rows\">\n"
+"                            <t t-foreach=\"incident_rows\" t-as=\"row\">\n"
+"                                <t t-set=\"row_state\" t-value=\"row.get('state', '')\"></t>\n"
+"                                <t t-set=\"row_style\" t-value=\"'background-color: #fff3cd' if row_state == 'warn' else ('background-color: #f8d7da' if row_state == 'issue' else '')\"></t>\n"
+"                                <tr t-att-style=\"row_style\">\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('employee_name', '')\"></t>\n"
+"                                    </td>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('telework', '')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('attendance_hours_fmt', row.get('attendance_hours', 0))\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('timesheet_hours_fmt', row.get('timesheet_hours', 0))\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('delta_hours_fmt', row.get('delta_hours', 0))\"></t>\n"
+"                                    </td>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('state', '')\"></t>\n"
+"                                    </td>\n"
+"                                    <td align=\"right\">\n"
+"                                        <t t-esc=\"row.get('generic_pct_fmt', row.get('generic_pct', 0))\"></t>\n"
+"                                    </td>\n"
+"                                    <td>\n"
+"                                        <t t-esc=\"row.get('generic_state', '')\"></t>\n"
+"                                    </td>\n"
+"                                    <td>\n"
+"                                        <t t-if=\"row.get('detail_url')\">\n"
+"                                            <a t-att-href=\"row.get('detail_url')\">Veure</a>\n"
+"                                        </t>\n"
+"                                        <t t-else=\"\">-</t>\n"
+"                                    </td>\n"
+"                                </tr>\n"
+"                            </t>\n"
+"                        </t>\n"
+"                        <t t-else=\"\">\n"
+"                            <tr>\n"
+"                                <td colspan=\"9\">Sense incidències.</td>\n"
+"                            </tr>\n"
+"                        </t>\n"
+"                    </tbody>\n"
+"                </table>\n"
+"\n"
+"                <p>\n"
+"                    <t t-if=\"ctx.get('department_timesheets_url')\">\n"
+"                        <a t-att-href=\"ctx.get('department_timesheets_url')\">Veure línies de part del departament (filtre per dia i equip)</a>\n"
+"                    </t>\n"
+"                </p>\n"
+"\n"
+"                <p>Salutacions cordials,</p>\n"
+"                <p>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
+"                </p>\n"
+"            </div>\n"
+"        "
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,body_html:moval_timesheet_compliance.mail_template_timesheet_compliance_b3_escalation
@@ -338,85 +640,139 @@ msgid ""
 "                <ul>\n"
 "                    <li>\n"
 "                        <b>Employee:</b>\n"
-"                        <t t-esc=\"object.employee_id.name\"/>\n"
+"                        <t t-esc=\"object.employee_id.name\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Date:</b>\n"
-"                        <t t-esc=\"object.date\"/>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Department:</b>\n"
-"                        <t t-esc=\"object.department_id.display_name or ''\"/>\n"
+"                        <t t-esc=\"object.department_id.display_name or ''\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Telework:</b>\n"
-"                        <t t-esc=\"'Yes' if object.telework else 'No'\"/>\n"
+"                        <t t-esc=\"'Yes' if object.telework else 'No'\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Attendance hours:</b>\n"
-"                        <t t-esc=\"object.attendance_hours\"/>\n"
+"                        <t t-esc=\"object.attendance_hours\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Timesheet hours:</b>\n"
-"                        <t t-esc=\"object.timesheet_hours\"/>\n"
+"                        <t t-esc=\"object.timesheet_hours\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>Delta:</b>\n"
-"                        <t t-esc=\"object.delta_hours\"/>\n"
+"                        <t t-esc=\"object.delta_hours\"></t>\n"
 "                    </li>\n"
 "                    <li>\n"
 "                        <b>State:</b>\n"
-"                        <t t-esc=\"object.state\"/>\n"
+"                        <t t-esc=\"object.state\"></t>\n"
 "                    </li>\n"
 "                </ul>\n"
 "\n"
 "                <p>\n"
 "                    <t t-if=\"ctx.get('detail_url')\">\n"
-"                        <a t-att-href=\"ctx.get('detail_url')\">View this employee&#39;s timesheet lines for that day</a>\n"
+"                        <a t-att-href=\"ctx.get('detail_url')\">View this employee's timesheet lines for that day</a>\n"
 "                    </t>\n"
 "                </p>\n"
 "\n"
 "                <p>Kind regards,</p>\n"
 "                <p>\n"
-"                    <t t-esc=\"object.company_id.name\"/>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
 "                </p>\n"
 "            </div>\n"
+"        "
 msgstr ""
+"<div>\n"
+"                <p>Hola,</p>\n"
+"\n"
+"                <p>El registre següent ha estat en <i>Avís</i> o <i>Incidència</i> durant més de 48 hores. Aquest missatge us escala el cas com a responsable del departament.</p>\n"
+"\n"
+"                <h3>Resum</h3>\n"
+"                <ul>\n"
+"                    <li>\n"
+"                        <b>Empleat:</b>\n"
+"                        <t t-esc=\"object.employee_id.name\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Data:</b>\n"
+"                        <t t-esc=\"object.date\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Departament:</b>\n"
+"                        <t t-esc=\"object.department_id.display_name or ''\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Teletreball:</b>\n"
+"                        <t t-esc=\"'Sí' if object.telework else 'No'\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Hores d'assistència:</b>\n"
+"                        <t t-esc=\"object.attendance_hours\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Hores imputades:</b>\n"
+"                        <t t-esc=\"object.timesheet_hours\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Diferència:</b>\n"
+"                        <t t-esc=\"object.delta_hours\"></t>\n"
+"                    </li>\n"
+"                    <li>\n"
+"                        <b>Estat:</b>\n"
+"                        <t t-esc=\"object.state\"></t>\n"
+"                    </li>\n"
+"                </ul>\n"
+"\n"
+"                <p>\n"
+"                    <t t-if=\"ctx.get('detail_url')\">\n"
+"                        <a t-att-href=\"ctx.get('detail_url')\">Veure les línies de part d'aquest empleat d'aquell dia</a>\n"
+"                    </t>\n"
+"                </p>\n"
+"\n"
+"                <p>Salutacions cordials,</p>\n"
+"                <p>\n"
+"                    <t t-esc=\"object.company_id.name\"></t>\n"
+"                </p>\n"
+"            </div>\n"
+"        "
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_needaction
 msgid "Action Needed"
-msgstr ""
+msgstr "Acció requerida"
+
+#. module: moval_timesheet_compliance
+#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_manager
+msgid "All compliance records"
+msgstr "Tots els registres de compliment"
+
+#. module: moval_timesheet_compliance
+#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_pivot
+msgid "Analysis (pivot & graph)"
+msgstr "Anàlisi (taula dinàmica i gràfic)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_compliance_analysis_period
 msgid "Analysis by period"
-msgstr ""
+msgstr "Anàlisi per període"
 
 #. module: moval_timesheet_compliance
-#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_this_month
-msgid "Analysis: This month"
-msgstr ""
+#: model:ir.model,name:moval_timesheet_compliance.model_account_analytic_line
+msgid "Analytic Line"
+msgstr "Línia analítica"
 
 #. module: moval_timesheet_compliance
-#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_this_week
-msgid "Analysis: This week"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_today
-msgid "Analysis: Today"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_yesterday
-msgid "Analysis: Yesterday"
-msgstr ""
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Any generic alert"
+msgstr "Qualsevol alerta genèrica"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_attachment_count
 msgid "Attachment Count"
-msgstr ""
+msgstr "Nombre d'adjunts"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_hr_attendance
@@ -426,71 +782,89 @@ msgstr "Assistència"
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__attendance_hours
 msgid "Attendance Hours"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
-msgid ""
-"Avoid spam: at most one notification per timer within this cooldown window."
-msgstr ""
+msgstr "Hores d'assistència"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid ""
 "Avoid spamming managers with repeated escalations for the same employee."
 msgstr ""
+"Evitar saturar els responsables amb escalats repetits per al mateix empleat."
 
 #. module: moval_timesheet_compliance
-#: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
-msgid "B1: not sent: the employee user account has no email address."
-msgstr "B1: no enviat: l'usuari de l'empleat no té adreça de correu."
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__b1_last_log
+msgid "B1 last log"
+msgstr "Últim registre B1"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__b1_last_log_at
+msgid "B1 last log (timestamp)"
+msgstr "Últim registre B1 (data i hora)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__b2_manager_sent_at
 msgid "B2 Manager Sent At"
-msgstr ""
+msgstr "Enviat al responsable (B2) el"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Check Active Timers Without Attendance"
-msgstr ""
+msgstr "Comprovar temporitzadors actius sense assistència"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Checkout detected with an active timer."
+msgstr "S'ha detectat una sortida amb un temporitzador actiu."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_timer_incident__incident_type__checkout_with_timer
 msgid "Checkout with active timer"
-msgstr ""
+msgstr "Sortida amb temporitzador actiu"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_res_company
 msgid "Companies"
-msgstr "Empreses"
+msgstr "Companyies"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__company_id
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__company_id
 msgid "Company"
-msgstr ""
+msgstr "Companyia"
 
 #. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_hr_department_form_timesheet_compliance
-msgid "Company default"
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
+msgid ""
+"Company default. Departments may set a stricter (lower) or more lenient\n"
+"                                (higher) value on the Department form. Leave a department value empty to inherit."
 msgstr ""
+"Valor per defecte de la companyia. Els departaments poden establir un valor "
+"més estricte (menor) o més permissiu (major) a la fitxa del departament. "
+"Deixeu buit el valor del departament per heretar-lo."
 
 #. module: moval_timesheet_compliance
-#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_timesheet_compliance_pivot
-#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_pivot
-msgid "Compliance Analysis"
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
+msgid ""
+"Company default. Repeat notifications for the same open incident are throttled to\n"
+"                                this minimum interval. Departments can override. Leave a department value empty to inherit."
 msgstr ""
+"Valor per defecte de la companyia. Les notificacions repetides d'una mateixa"
+" incidència oberta es limiten a aquest interval mínim. Els departaments el "
+"poden sobreescriure. Deixeu buit el valor del departament per heretar-lo."
 
 #. module: moval_timesheet_compliance
-#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_manager
-msgid "Compliance Records"
-msgstr ""
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_compliance_excluded_project_ids
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_compliance_excluded_project_ids
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
+msgid "Compliance-Excluded Projects"
+msgstr "Projectes exclosos del compliment"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_res_config_settings
 msgid "Configuration of Moval TLDV API"
-msgstr "Paràmetres de Configuració"
+msgstr "Configuració de l'API TLDV de Moval"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_check_no_attendance
@@ -499,32 +873,36 @@ msgid ""
 "Create an incident if a timer is running while the employee has no active "
 "attendance."
 msgstr ""
+"Crear una incidència si hi ha un temporitzador en marxa mentre l'empleat no "
+"té cap sessió d'assistència activa."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__create_uid
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__create_uid
 msgid "Created by"
-msgstr ""
+msgstr "Creat per"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__create_date
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__create_date
 msgid "Created on"
-msgstr ""
+msgstr "Creat el"
 
 #. module: moval_timesheet_compliance
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_moval_timesheet_compliance_daily
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance
-msgid "Daily Compliance"
-msgstr ""
+msgid "Daily (yesterday & today)"
+msgstr "Diari (ahir i avui)"
 
 #. module: moval_timesheet_compliance
-#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_timesheet_compliance_manager
 #: model:ir.model,name:moval_timesheet_compliance.model_timesheet_compliance
 msgid "Daily Timesheet Compliance"
-msgstr ""
+msgstr "Compliment diari de parts d'hores"
 
 #. module: moval_timesheet_compliance
+#. odoo-python
 #: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
 msgid "Daily compliance email (B1) sent to %(email)s."
 msgstr "Correu diari de compliment (B1) enviat a %(email)s."
 
@@ -532,29 +910,67 @@ msgstr "Correu diari de compliment (B1) enviat a %(email)s."
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__date
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Date"
+msgstr "Data"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Date (day)"
+msgstr "Data (dia)"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Date (week)"
+msgstr "Data (setmana)"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_max_active_hours
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_max_active_hours
+msgid ""
+"Default maximum time (in hours) a timer may run before a long-running "
+"incident is created. Lower values are stricter. Departments may set their "
+"own limit; leave a department value empty to use this default."
 msgstr ""
+"Temps màxim per defecte (en hores) que pot estar en marxa un temporitzador "
+"abans de crear una incidència per durada excessiva. Els valors més baixos "
+"són més estrictes. Els departaments poden establir el seu propi límit; "
+"deixeu buit el valor del departament per utilitzar aquest valor per defecte."
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_notify_cooldown_hours
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_notify_cooldown_hours
+msgid ""
+"Default minimum time (in hours) between repeat employee notifications for "
+"the same open timer incident. Lower means more frequent reminders, higher "
+"means less frequent. Departments can override; leave a department value "
+"empty to use this."
+msgstr ""
+"Temps mínim per defecte (en hores) entre notificacions repetides a l'empleat"
+" per a la mateixa incidència de temporitzador oberta. Un valor més baix "
+"implica recordatoris més freqüents i un de més alt, menys freqüents. Els "
+"departaments el poden sobreescriure; deixeu buit el valor del departament "
+"per utilitzar aquest."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Delta (attendance vs timesheets)"
-msgstr ""
+msgstr "Diferència (assistència vs parts)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__delta_hours
 msgid "Delta Hours"
-msgstr ""
+msgstr "Hores de diferència"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_delta_tolerance_ok
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_delta_tolerance_ok
 msgid "Delta tolerance (OK)"
-msgstr ""
+msgstr "Tolerància de diferència (correcte)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_delta_warn_hours
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_delta_warn_hours
 msgid "Delta warning threshold (hours)"
-msgstr ""
+msgstr "Llindar d'avís de diferència (hores)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_hr_department
@@ -567,23 +983,25 @@ msgstr "Departament"
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_generic_issue_pct
 msgid "Department-specific generic allocation issue threshold."
-msgstr ""
+msgstr "Llindar d'incidència d'assignació genèrica específic del departament."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_generic_warn_pct
 msgid "Department-specific generic allocation warning threshold."
-msgstr ""
+msgstr "Llindar d'avís d'assignació genèrica específic del departament."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Detect active timers when there is no active attendance session."
 msgstr ""
+"Detectar temporitzadors actius quan no hi ha cap sessió d'assistència "
+"activa."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_check_no_attendance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_check_no_attendance
 msgid "Detect timers without attendance"
-msgstr ""
+msgstr "Detectar temporitzadors sense assistència"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_delta_tolerance_ok
@@ -592,22 +1010,24 @@ msgid ""
 "Difference in hours between attendance and timesheet below which state is OK"
 " (e.g. 0.01)."
 msgstr ""
+"Diferència en hores entre assistència i part per sota de la qual l'estat és "
+"Correcte (p. ex. 0,01)."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__display_name
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__display_name
 msgid "Display Name"
-msgstr ""
+msgstr "Nom mostrat"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__duration_hours
 msgid "Duration Hours"
-msgstr ""
+msgstr "Hores de durada"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__email_sent_at
 msgid "Email Sent At"
-msgstr ""
+msgstr "Correu enviat el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_hr_employee
@@ -615,29 +1035,43 @@ msgstr ""
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__employee_id
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Employee"
-msgstr "Treballador"
+msgstr "Empleat"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
+msgid "Employee email (B1)"
+msgstr "Correu a l'empleat (B1)"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_hr_department_form_timesheet_compliance
+msgid ""
+"Empty fields use the company default (see Timesheet Compliance in Settings >"
+" Human Resources)."
+msgstr ""
+"Els camps buits utilitzen el valor per defecte de la companyia (vegeu "
+"Compliment de parts a Configuració > Empleats)."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Enable Escalation for Repeated Incidents"
-msgstr ""
+msgstr "Habilitar l'escalat per a incidències repetides"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_escalation_enabled
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_enabled
 msgid "Enable Timer Escalation"
-msgstr ""
+msgstr "Habilitar l'escalat de temporitzadors"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Escalate After (count)"
-msgstr ""
+msgstr "Escalar després de (nombre)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_escalation_after_count
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_after_count
 msgid "Escalate After Notifications"
-msgstr ""
+msgstr "Escalar després de notificacions"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_escalation_after_count
@@ -646,6 +1080,8 @@ msgid ""
 "Escalate after this many employee notifications for the same incident type "
 "within the window."
 msgstr ""
+"Escalar després d'aquest nombre de notificacions a l'empleat per al mateix "
+"tipus d'incidència dins de la finestra."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_escalation_enabled
@@ -654,98 +1090,91 @@ msgid ""
 "Escalate recurring timer incidents to the department manager (with "
 "cooldown)."
 msgstr ""
+"Escalar les incidències recurrents de temporitzadors al responsable del "
+"departament (amb temps d'espera)."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid ""
 "Escalate to the department manager when the employee repeats incidents."
 msgstr ""
+"Escalar al responsable del departament quan l'empleat repeteix incidències."
 
 #. module: moval_timesheet_compliance
+#: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__resolved_from_state__escalated
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__escalated
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Escalated"
-msgstr ""
+msgstr "Escalat"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__escalated_at
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__escalated_at
 msgid "Escalated At"
-msgstr ""
+msgstr "Escalat el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__escalated_count
 msgid "Escalated Count"
-msgstr ""
+msgstr "Nombre d'escalats"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_escalation_cooldown_hours
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_cooldown_hours
 msgid "Escalation Cooldown (Hours)"
-msgstr ""
+msgstr "Temps d'espera d'escalat (hores)"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Escalation Cooldown (hours)"
-msgstr ""
+msgstr "Temps d'espera d'escalat (hores)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_escalation_window_days
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_window_days
 msgid "Escalation Window (Days)"
-msgstr ""
+msgstr "Finestra d'escalat (dies)"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Escalation Window (days)"
-msgstr ""
+msgstr "Finestra d'escalat (dies)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_employee__x_timesheet_compliance_excluded
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_employee_public__x_timesheet_compliance_excluded
 msgid "Excluded from timesheet compliance"
-msgstr ""
+msgstr "Exclòs del compliment de parts"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__failed_message_ids
 msgid "Failed Messages"
-msgstr ""
+msgstr "Missatges fallits"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__first_seen_at
 msgid "First Seen At"
-msgstr ""
+msgstr "Detectat per primera vegada el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__fixed
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Fixed"
-msgstr ""
+msgstr "Corregit"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_follower_ids
 msgid "Followers"
-msgstr ""
+msgstr "Seguidors"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_partner_ids
 msgid "Followers (Partners)"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
-msgid "Generic Allocation Quality"
-msgstr ""
+msgstr "Seguidors (contactes)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__generic_hours
 msgid "Generic Hours"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
-msgid "Generic Issue"
-msgstr ""
+msgstr "Hores genèriques"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_generic_issue_pct
@@ -753,34 +1182,24 @@ msgstr ""
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_generic_issue_pct
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Generic Issue Threshold (%)"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
-msgid "Generic OK"
-msgstr ""
+msgstr "Llindar d'incidència genèrica (%)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__generic_pct
 msgid "Generic Pct"
-msgstr ""
+msgstr "Percentatge genèric"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_generic_project_ids
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_generic_project_ids
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Generic Projects"
-msgstr ""
+msgstr "Projectes genèrics"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__generic_state
 msgid "Generic State"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
-msgid "Generic Warning"
-msgstr ""
+msgstr "Estat genèric"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_generic_warn_pct
@@ -788,58 +1207,69 @@ msgstr ""
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_generic_warn_pct
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Generic Warning Threshold (%)"
-msgstr ""
+msgstr "Llindar d'avís genèric (%)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_generic_warn_pct
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_generic_warn_pct
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Generic allocation percentage triggering a warning."
-msgstr ""
+msgstr "Percentatge d'assignació genèrica que activa un avís."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_generic_issue_pct
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_generic_issue_pct
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Generic allocation percentage triggering an issue."
-msgstr ""
+msgstr "Percentatge d'assignació genèrica que activa una incidència."
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
+msgid "Generic allocation quality"
+msgstr "Qualitat de l'assignació genèrica"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Generic state"
-msgstr ""
+msgstr "Estat genèric"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
-msgid "Group By"
-msgstr ""
+msgid "Generic state: OK"
+msgstr "Estat genèric: Correcte"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Group by"
+msgstr "Agrupar per"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__has_message
 msgid "Has Message"
-msgstr ""
+msgstr "Té missatges"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
 msgid "Hours"
-msgstr ""
+msgstr "Hores"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__id
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__id
 msgid "ID"
-msgstr ""
+msgstr "ID"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_needaction
 msgid "If checked, new messages require your attention."
 msgstr ""
+"Si està marcat, hi ha missatges nous que requereixen la vostra atenció."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_has_error
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr ""
+msgstr "Si està marcat, alguns missatges tenen un error d'entrega."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_stop_on_checkout
@@ -848,28 +1278,18 @@ msgid ""
 "If enabled, attempt to stop/pause the timer automatically on employee "
 "checkout."
 msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_timer_max_active_hours
-msgid ""
-"If set, overrides the company limit for this department. Use a lower value "
-"for roles with many context switches (e.g. support, many tasks per day); "
-"leave empty to use company default."
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_timer_notify_cooldown_hours
-msgid ""
-"If set, overrides the company notification cooldown for this department. "
-"Leave empty to use company default."
-msgstr ""
+"Si està habilitat, s'intentarà aturar o pausar el temporitzador "
+"automàticament quan l'empleat registri la sortida."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_employee__x_timesheet_compliance_excluded
 msgid ""
 "If set, this employee is excluded from daily compliance computation, emails "
-"(B1/B2/B3) and escalation. Use for roles not required to report timesheets."
+"(B1/B2/B3) and escalation. Use for roles not required to report."
 msgstr ""
+"Si està actiu, aquest empleat queda exclòs del càlcul diari de compliment, "
+"dels correus (B1/B2/B3) i de l'escalat. Feu-lo servir per a rols que no han "
+"d'imputar parts."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_delta_warn_hours
@@ -878,6 +1298,8 @@ msgid ""
 "If the absolute difference is above tolerance but ≤ this value, state is "
 "Warning; above this, Issue."
 msgstr ""
+"Si la diferència absoluta supera la tolerància però és ≤ aquest valor, "
+"l'estat és Avís; per sobre, Incidència."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
@@ -885,6 +1307,8 @@ msgid ""
 "If the difference (attendance − timesheets) is below this value, state is OK"
 " (e.g. 0.01)."
 msgstr ""
+"Si la diferència (assistència − parts) és inferior a aquest valor, l'estat "
+"és Correcte (p. ex. 0,01)."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
@@ -892,149 +1316,160 @@ msgid ""
 "If the difference is above tolerance but ≤ this value, state is Warning; "
 "above this, Issue."
 msgstr ""
+"Si la diferència supera la tolerància però és ≤ aquest valor, l'estat és "
+"Avís; per sobre, Incidència."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__incident_type
 msgid "Incident Type"
-msgstr ""
+msgstr "Tipus d'incidència"
 
 #. module: moval_timesheet_compliance
+#. odoo-python
 #: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
 msgid ""
 "Incident escalated (B3). The department manager was notified at %(when)s."
 msgstr ""
-"Incidència escalada (B3). S'ha notificat al cap de departament el %(when)s."
+"Incidència escalada (B3). Es va notificar el responsable del departament el "
+"%(when)s."
 
 #. module: moval_timesheet_compliance
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__incident_open_since
+msgid "Incident open since"
+msgstr "Incidència oberta des de"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
 #: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
 msgid "Included in the manager incident digest (B2) at %(when)s."
 msgstr "Inclòs al resum d'incidències per al responsable (B2) el %(when)s."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_is_follower
 msgid "Is Follower"
-msgstr ""
+msgstr "És seguidor"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__is_resolved
 msgid "Is Resolved"
-msgstr ""
+msgstr "Està resolta"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__generic_state__issue
+#: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__resolved_from_state__issue
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__issue
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Issue"
-msgstr ""
+msgstr "Incidència"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__justified
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Justified"
+msgstr "Justificat"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__b1_last_log
+msgid ""
+"Last B1 result for operators (outcome, short reason, recipient, in English)."
 msgstr ""
+"Últim resultat B1 per als operadors (resultat, motiu breu, destinatari; en "
+"anglès)."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance____last_update
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident____last_update
 msgid "Last Modified on"
-msgstr ""
+msgstr "Última modificació el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__last_notified_at
 msgid "Last Notified At"
-msgstr ""
+msgstr "Última notificació el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__last_seen_at
 msgid "Last Seen At"
-msgstr ""
+msgstr "Vist per última vegada el"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__write_uid
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__write_uid
 msgid "Last Updated by"
-msgstr ""
+msgstr "Última actualització per"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__write_date
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__write_date
 msgid "Last Updated on"
-msgstr ""
+msgstr "Última actualització el"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Legacy fixed"
+msgstr "Corregit (antic)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_main_attachment_id
 msgid "Main Attachment"
-msgstr ""
+msgstr "Adjunt principal"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
 msgid "Mark as justified"
-msgstr ""
+msgstr "Marcar com a justificat"
 
 #. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
-msgid "Max Active Timer Hours"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_max_active_hours
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_max_active_hours
-msgid "Maximum allowed running time (in hours) for an active timer."
-msgstr ""
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_timer_max_active_hours
+msgid "Max Active Timer (Hours)"
+msgstr "Hores màximes de temporitzador actiu"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_content
 msgid "Message Content"
-msgstr ""
+msgstr "Contingut del missatge"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_has_error
 msgid "Message Delivery error"
-msgstr ""
+msgstr "Error d'entrega del missatge"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_search
 msgid "Message Search"
-msgstr ""
+msgstr "Cerca de missatges"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_content
 msgid "Message content, to be used only in searches"
-msgstr ""
+msgstr "Contingut del missatge, només per a cerques"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_search
 msgid "Message search, to be used only in searches"
-msgstr ""
+msgstr "Cerca de missatges, només per a cerques"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_ids
 msgid "Messages"
-msgstr ""
+msgstr "Missatges"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Minimum Hours for Evaluation"
-msgstr ""
+msgstr "Hores mínimes per avaluar"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_generic_min_hours
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_generic_min_hours
 msgid "Minimum Hours for Generic Evaluation"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_notify_cooldown_hours
-#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_notify_cooldown_hours
-msgid ""
-"Minimum hours between employee notifications for the same incident/timer."
-msgstr ""
+msgstr "Hores mínimes per a l'avaluació genèrica"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_escalation_cooldown_hours
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_cooldown_hours
 msgid "Minimum hours between escalations for the same open incident."
-msgstr ""
+msgstr "Hores mínimes entre escalats per a la mateixa incidència oberta."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_generic_min_hours
@@ -1042,129 +1477,262 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Minimum total timesheet hours required to evaluate generic allocation."
 msgstr ""
+"Hores totals mínimes de parts necessàries per avaluar l'assignació genèrica."
 
 #. module: moval_timesheet_compliance
-#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_my_timesheets_by_date
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_my_timesheets_by_date
-msgid "My timesheets (by date)"
-msgstr ""
+msgid "My timesheet lines"
+msgstr "Les meves línies de part"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__note
 msgid "Note"
-msgstr ""
+msgstr "Nota"
 
 #. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
-msgid "Notification Cooldown (hours)"
-msgstr ""
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_timer_notify_cooldown_hours
+msgid "Notification Cooldown (Hours)"
+msgstr "Temps d'espera de notificació (hores)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__notify_count
 msgid "Notify Count"
-msgstr ""
+msgstr "Nombre de notificacions"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_needaction_counter
 msgid "Number of Actions"
-msgstr ""
+msgstr "Nombre d'accions"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_has_error_counter
 msgid "Number of errors"
-msgstr ""
+msgstr "Nombre d'errors"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Number of incidents within the time window required to escalate."
 msgstr ""
+"Nombre d'incidències dins de la finestra de temps necessàries per escalar."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_needaction_counter
 msgid "Number of messages requiring action"
-msgstr ""
+msgstr "Nombre de missatges que requereixen una acció"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__message_has_error_counter
 msgid "Number of messages with delivery error"
-msgstr ""
+msgstr "Nombre de missatges amb error d'entrega"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__generic_state__ok
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__ok
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "OK"
-msgstr ""
+msgstr "Correcte"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "OK tolerance (hours)"
-msgstr ""
+msgstr "Tolerància de correcte (hores)"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
-msgid "Pending incidents"
+msgid "Open & escalated"
+msgstr "Obertes i escalades"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
+msgid "Open analytic lines (timesheet data) for this day"
+msgstr "Obrir les línies analítiques (parts d'hores) d'aquest dia"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
+msgid "Open check-ins for this day"
+msgstr "Obrir els fitxatges d'aquest dia"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Open incidents"
+msgstr "Incidències obertes"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_timer_max_active_hours
+msgid ""
+"Optional. Leave empty to use the company value (see Timesheet & Compliance "
+"in Settings). A positive value overrides the company for this department. "
+"Set lower than the company to detect long-running timers sooner (e.g. teams "
+"with many context switches, short-burst work). Set higher to be more "
+"lenient."
 msgstr ""
+"Opcional. Deixeu-lo buit per utilitzar el valor de la companyia (vegeu Parts"
+" i compliment a Configuració). Un valor positiu substitueix el de la "
+"companyia per a aquest departament. Establiu-lo més baix que el de la "
+"companyia per detectar abans els temporitzadors de llarga durada (p. ex. "
+"equips amb molts canvis de context o treball en ràfegues curtes). Establiu-"
+"lo més alt per ser més permissiu."
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_hr_department__x_timer_notify_cooldown_hours
+msgid ""
+"Optional. Leave empty to use the company value. A positive value overrides "
+"the company minimum time between repeat employee notifications for the same "
+"open incident. Set lower to re-notify more often; set higher to reduce "
+"noise. "
+msgstr ""
+"Opcional. Deixeu-lo buit per utilitzar el valor de la companyia. Un valor "
+"positiu substitueix el temps mínim de la companyia entre notificacions "
+"repetides a l'empleat per a la mateixa incidència oberta. Establiu-lo més "
+"baix per tornar a notificar més sovint; més alt per reduir el soroll."
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Please stop it and adjust your timesheet if needed."
+msgstr "Atureu-lo i ajusteu el vostre part d'hores si cal."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Projects considered generic for quality evaluation."
-msgstr ""
+msgstr "Projectes considerats genèrics per a l'avaluació de qualitat."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_generic_project_ids
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_generic_project_ids
 msgid "Projects considered generic for timesheet quality evaluation."
 msgstr ""
+"Projectes considerats genèrics per a l'avaluació de qualitat dels parts."
+
+#. module: moval_timesheet_compliance
+#: model:ir.model,name:moval_timesheet_compliance.model_hr_employee_public
+msgid "Public Employee"
+msgstr "Empleat públic"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid ""
+"Recurring timer incident for %(emp)s.\n"
+"\n"
+"Type: %(type)s\n"
+"Notifications in last %(days)s days: %(count)s\n"
+"\n"
+"Last note:\n"
+"%(note)s"
+msgstr ""
+"Incidència recurrent de temporitzador de %(emp)s.\n"
+"\n"
+"Tipus: %(type)s\n"
+"Notificacions en els últims %(days)s dies: %(count)s\n"
+"\n"
+"Última nota:\n"
+"%(note)s"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__user_id
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_timer_incident__user_id
 msgid "Related user name for the resource to manage its access."
-msgstr ""
+msgstr "Usuari relacionat amb el recurs per gestionar-ne l'accés."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__resolved_at
 msgid "Resolved At"
-msgstr ""
+msgstr "Resolta el"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__resolved_at
+msgid "Resolved at"
+msgstr "Resolta el"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__resolved_from_state
+msgid "Resolved from"
+msgstr "Resolta des de"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__message_has_sms_error
 msgid "SMS Delivery error"
+msgstr "Error d'entrega de l'SMS"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "Search compliance"
+msgstr "Cercar compliment"
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__resolved_at
+msgid ""
+"Set when an open incident returns to OK after being in Warning, Issue, or "
+"Escalated."
 msgstr ""
+"S'estableix quan una incidència oberta torna a Correcte després d'haver "
+"estat en Avís, Incidència o Escalat."
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__incident_open_since
+msgid ""
+"Set when the record first enters Warning or Issue; used for 48h (B3) "
+"automatic escalation. Cleared on OK or Justified."
+msgstr ""
+"S'estableix quan el registre entra per primera vegada en Avís o Incidència; "
+"s'utilitza per a l'escalat automàtic de 48 h (B3). S'esborra en passar a "
+"Correcte o Justificat."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__state
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "State"
-msgstr ""
+msgstr "Estat"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "State: Issue"
+msgstr "Estat: Incidència"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "State: Justified"
+msgstr "Estat: Justificat"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "State: OK"
+msgstr "Estat: Correcte"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
+msgid "State: Warning"
+msgstr "Estat: Avís"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Stop Timers on Checkout"
-msgstr ""
+msgstr "Aturar temporitzadors en registrar la sortida"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_stop_on_checkout
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_stop_on_checkout
 msgid "Stop timer on checkout"
-msgstr ""
+msgstr "Aturar el temporitzador en registrar la sortida"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__telework
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Telework"
-msgstr ""
+msgstr "Teletreball"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.constraint,message:moval_timesheet_compliance.constraint_timesheet_compliance_employee_date_uniq
 msgid "There is already a compliance record for this employee and date."
-msgstr ""
+msgstr "Ja existeix un registre de compliment per a aquest empleat i data."
 
 #. module: moval_timesheet_compliance
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_this_month
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_compliance_analysis_this_month
-msgid "This month"
-msgstr ""
+msgid "This month (analysis)"
+msgstr "Aquest mes (anàlisi)"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
@@ -1176,173 +1744,249 @@ msgstr ""
 " la informació de l'empleat a continuació."
 
 #. module: moval_timesheet_compliance
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_this_week
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_compliance_analysis_this_week
-msgid "This week"
+msgid "This week (analysis)"
+msgstr "Aquesta setmana (anàlisi)"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
+msgid ""
+"Time on these projects is ignored for the compliance total, generic\n"
+"                                quality (even if a project is also in Generic Projects), and for\n"
+"                                project and task sections in B1/B2 breakdowns. Use for internal\n"
+"                                codes, leave buckets, or other non-billable time you do not want in totals."
 msgstr ""
+"El temps d'aquests projectes s'ignora en el total de compliment, en la "
+"qualitat genèrica (encara que el projecte també sigui a Projectes genèrics) "
+"i en les seccions de projectes i tasques dels desglossaments B1/B2. Feu-lo "
+"servir per a codis interns, bosses d'absències o altre temps no facturable "
+"que no vulgueu als totals."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_timer_escalation_window_days
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_timer_escalation_window_days
 msgid "Time window (in days) used to count notifications before escalating."
 msgstr ""
+"Finestra de temps (en dies) per comptar les notificacions abans d'escalar."
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Time window used to count repeated incidents per employee."
-msgstr ""
+msgstr "Finestra de temps per comptar les incidències repetides per empleat."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_max_active_hours
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_max_active_hours
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Timer Max Active Hours"
-msgstr ""
+msgstr "Hores màximes de temporitzador actiu"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_company__x_timer_notify_cooldown_hours
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_res_config_settings__x_timer_notify_cooldown_hours
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Timer Notify Cooldown (Hours)"
-msgstr ""
+msgstr "Temps d'espera de notificació del temporitzador (hores)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__timer_ref
 msgid "Timer Ref"
-msgstr ""
+msgstr "Referència del temporitzador"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__timer_started_at
 msgid "Timer Started At"
-msgstr ""
+msgstr "Temporitzador iniciat el"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
-msgid "Timer Watchdog"
-msgstr ""
-
-#. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_hr_department_form_timesheet_compliance
-msgid "Timer Watchdog (overrides)"
-msgstr ""
+msgid "Timer Watchdog"
+msgstr "Vigilant de temporitzadors"
 
 #. module: moval_timesheet_compliance
-#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_timer_max_active_hours
-msgid "Timer max active hours (override)"
-msgstr ""
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer active but no active attendance found."
+msgstr "Temporitzador actiu sense assistència activa."
 
 #. module: moval_timesheet_compliance
-#: model:ir.model.fields,field_description:moval_timesheet_compliance.field_hr_department__x_timer_notify_cooldown_hours
-msgid "Timer notify cooldown hours (override)"
-msgstr ""
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer active for %(duration)s (limit %(limit)s)."
+msgstr "Temporitzador actiu durant %(duration)s (límit %(limit)s)."
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_timer_incident__incident_type__long_running
 msgid "Timer running too long"
-msgstr ""
+msgstr "Temporitzador actiu massa temps"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_timer_incident__incident_type__no_attendance
 msgid "Timer running without attendance"
-msgstr ""
+msgstr "Temporitzador actiu sense assistència"
 
 #. module: moval_timesheet_compliance
-#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_root
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer was automatically stopped."
+msgstr "El temporitzador s'ha aturat automàticament."
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer watchdog escalation: recurring incident"
+msgstr "Escalat del vigilant de temporitzadors: incidència recurrent"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer watchdog: checkout with an active timer"
+msgstr "Vigilant de temporitzadors: sortida amb un temporitzador actiu"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer watchdog: please review your running timer"
+msgstr "Vigilant de temporitzadors: reviseu el temporitzador en marxa"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer watchdog: timer running too long"
+msgstr "Vigilant de temporitzadors: temporitzador actiu massa temps"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_timer_watchdog.py:0
+#, python-format
+msgid "Timer watchdog: timer running without attendance"
+msgstr "Vigilant de temporitzadors: temporitzador actiu sense assistència"
+
+#. module: moval_timesheet_compliance
+#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_timesheet_compliance_settings
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_hr_department_form_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_hr_employee_form_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Timesheet Compliance"
-msgstr ""
-
-#. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_pivot
-msgid "Timesheet Compliance Analysis"
-msgstr ""
+msgstr "Compliment de parts"
 
 #. module: moval_timesheet_compliance
 #: model:res.groups,name:moval_timesheet_compliance.group_timesheet_compliance_manager
 msgid "Timesheet Compliance Manager"
-msgstr ""
+msgstr "Responsable de compliment de parts"
 
 #. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_graph
-msgid "Timesheet Compliance Trends"
-msgstr ""
+#: model:ir.actions.act_window,name:moval_timesheet_compliance.moval_timesheet_compliance_config_settings_action
+msgid "Timesheet Compliance Settings"
+msgstr "Configuració del compliment de parts"
 
 #. module: moval_timesheet_compliance
 #: model:res.groups,name:moval_timesheet_compliance.group_timesheet_compliance_user
 msgid "Timesheet Compliance User"
-msgstr ""
+msgstr "Usuari de compliment de parts"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b1_employee_email_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b1_employee_email
 msgid "Timesheet Compliance: B1 Employee Daily Email"
-msgstr ""
+msgstr "Compliment de parts: correu diari a l'empleat (B1)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b2_manager_email_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b2_manager_email
 msgid "Timesheet Compliance: B2 Manager Daily Email"
-msgstr ""
+msgstr "Compliment de parts: correu diari al responsable (B2)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b3_escalation_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_timesheet_compliance_b3_escalation
 msgid "Timesheet Compliance: B3 Escalation"
-msgstr ""
+msgstr "Compliment de parts: escalat (B3)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_compute_timesheet_compliance_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_compute_timesheet_compliance
 msgid "Timesheet Compliance: Compute"
-msgstr ""
+msgstr "Compliment de parts: càlcul"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_timesheet_compliance_e3_weekly_quality_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_timesheet_compliance_e3_weekly_quality
 msgid "Timesheet Compliance: E3 Weekly Generic Quality"
-msgstr ""
+msgstr "Compliment de parts: qualitat genèrica setmanal (E3)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__timesheet_hours
 msgid "Timesheet Hours"
-msgstr ""
+msgstr "Hores de parts"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model,name:moval_timesheet_compliance.model_timesheet_timer_incident
 msgid "Timesheet Timer Incident"
-msgstr ""
+msgstr "Incidència de temporitzador de parts"
 
 #. module: moval_timesheet_compliance
 #: model:ir.actions.server,name:moval_timesheet_compliance.ir_cron_timer_watchdog_ir_actions_server
 #: model:ir.cron,cron_name:moval_timesheet_compliance.ir_cron_timer_watchdog
 #: model:ir.model,name:moval_timesheet_compliance.model_timesheet_timer_watchdog
 msgid "Timesheet Timer Watchdog"
-msgstr ""
+msgstr "Vigilant de temporitzadors de parts"
+
+#. module: moval_timesheet_compliance
+#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_timesheet_compliance_root
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_tree
+msgid "Timesheet compliance"
+msgstr "Compliment de parts"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,name:moval_timesheet_compliance.mail_template_timesheet_compliance_b2_manager
 msgid "Timesheet compliance (B2 manager daily)"
-msgstr ""
+msgstr "Compliment de parts (B2 correu diari al responsable)"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,name:moval_timesheet_compliance.mail_template_timesheet_compliance_b3_escalation
 msgid "Timesheet compliance (B3 escalation)"
-msgstr ""
+msgstr "Compliment de parts (B3 escalat)"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,name:moval_timesheet_compliance.mail_template_timesheet_compliance_e3_weekly
 msgid "Timesheet compliance (E3 weekly generic quality)"
-msgstr ""
+msgstr "Compliment de parts (E3 qualitat genèrica setmanal)"
+
+#. module: moval_timesheet_compliance
+#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_timesheet_compliance_pivot
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_pivot
+msgid "Timesheet compliance (analysis)"
+msgstr "Compliment de parts (anàlisi)"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,name:moval_timesheet_compliance.mail_template_timesheet_compliance_daily
 msgid "Timesheet compliance (daily)"
-msgstr ""
+msgstr "Compliment de parts (diari)"
+
+#. module: moval_timesheet_compliance
+#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_timesheet_compliance_manager
+msgid "Timesheet compliance (records)"
+msgstr "Compliment de parts (registres)"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_graph
+msgid "Timesheet compliance (trends)"
+msgstr "Compliment de parts (tendències)"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,subject:moval_timesheet_compliance.mail_template_timesheet_compliance_daily
 msgid "Timesheet compliance - ${object.date}"
-msgstr ""
+msgstr "Compliment de parts - ${object.date}"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,subject:moval_timesheet_compliance.mail_template_timesheet_compliance_b3_escalation
@@ -1350,73 +1994,129 @@ msgid ""
 "Timesheet compliance escalation - ${object.employee_id.name} - "
 "${object.date}"
 msgstr ""
+"Escalat de compliment de parts - ${object.employee_id.name} - ${object.date}"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
+msgid "Timesheet compliance escalation - %(name)s - %(date)s"
+msgstr "Escalat de compliment de parts - %(name)s - %(date)s"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
+#: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
+msgid "Timesheet compliance incidents - %(dept)s - %(date)s"
+msgstr "Incidències de compliment de parts - %(dept)s - %(date)s"
 
 #. module: moval_timesheet_compliance
 #: model:mail.template,subject:moval_timesheet_compliance.mail_template_timesheet_compliance_b2_manager
-msgid "Timesheet compliance incidents"
-msgstr ""
+msgid "Timesheet compliance: manager digest"
+msgstr "Compliment de parts: resum per al responsable"
 
 #. module: moval_timesheet_compliance
+#: model:mail.template,subject:moval_timesheet_compliance.mail_template_timesheet_compliance_e3_weekly
+msgid "Timesheet compliance: weekly generic allocation"
+msgstr "Compliment de parts: assignació genèrica setmanal"
+
+#. module: moval_timesheet_compliance
+#. odoo-python
 #: code:addons/moval_timesheet_compliance/models/timesheet_compliance.py:0
+#, python-format
 msgid ""
 "Timesheet compliance: weekly generic allocation - %(dept)s - %(date_from)s "
 "to %(date_to)s"
 msgstr ""
-"Compliment de parts d'hores: assignació genèrica setmanal - %(dept)s - de "
+"Compliment de parts: assignació genèrica setmanal - %(dept)s - de "
 "%(date_from)s a %(date_to)s"
 
 #. module: moval_timesheet_compliance
-#: model:mail.template,subject:moval_timesheet_compliance.mail_template_timesheet_compliance_e3_weekly
-msgid "Timesheet generic allocation"
-msgstr ""
+#: model:ir.actions.act_window,name:moval_timesheet_compliance.action_moval_my_timesheets_by_date
+msgid "Timesheet lines"
+msgstr "Línies de part d'hores"
 
 #. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_company__x_compliance_excluded_project_ids
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_res_config_settings__x_compliance_excluded_project_ids
+msgid ""
+"Timesheet lines on these projects are ignored when computing total "
+"compliance time (for attendance vs timesheet delta) and in project/task "
+"email breakdowns, so internal absence- or leave-like projects do not create "
+"false positives. Such projects are also removed from the generic (quality) "
+"denominator/numerator, even if they are listed as generic projects. "
+"Unconfigured projects (lines without a project) are not excluded by this "
+"list."
+msgstr ""
+"Les línies de part d'aquests projectes s'ignoren en calcular el temps total "
+"de compliment (diferència entre assistència i parts) i en els desglossaments"
+" per projecte/tasca dels correus, perquè els projectes interns d'absències o"
+" permisos no generin falsos positius. Aquests projectes també s'exclouen del"
+" numerador i el denominador de la qualitat genèrica, encara que figurin com "
+"a projectes genèrics. Les línies sense projecte no s'exclouen amb aquesta "
+"llista."
+
+#. module: moval_timesheet_compliance
+#: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__b1_last_log_at
+msgid "Timestamp of the last B1 email attempt or status update."
+msgstr ""
+"Data i hora de l'últim intent d'enviament del correu B1 o de l'última "
+"actualització del seu estat."
+
+#. module: moval_timesheet_compliance
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_today
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_compliance_analysis_today
-msgid "Today"
-msgstr ""
+msgid "Today (analysis)"
+msgstr "Avui (anàlisi)"
 
 #. module: moval_timesheet_compliance
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
-msgid "Trigger an incident when a timer stays active longer than this limit."
-msgstr ""
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_moval_compliance_today_list
+#: model:ir.ui.menu,name:moval_timesheet_compliance.menu_moval_compliance_today_list
+msgid "Today (list)"
+msgstr "Avui (llista)"
+
+#. module: moval_timesheet_compliance
+#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_tree
+msgid "Total"
+msgstr "Total"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__user_id
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_timer_incident__user_id
 msgid "User"
-msgstr ""
+msgstr "Usuari"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
 msgid "View attendances"
-msgstr ""
+msgstr "Veure assistències"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_form
-msgid "View timesheets"
-msgstr ""
+msgid "View timesheet lines"
+msgstr "Veure línies de part d'hores"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__generic_state__warn
+#: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__resolved_from_state__warn
 #: model:ir.model.fields.selection,name:moval_timesheet_compliance.selection__timesheet_compliance__state__warn
-#: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.view_moval_timesheet_compliance_search
 msgid "Warning"
-msgstr ""
+msgstr "Avís"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
 msgid "Warning threshold (hours)"
-msgstr ""
+msgstr "Llindar d'avís (hores)"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,field_description:moval_timesheet_compliance.field_timesheet_compliance__website_message_ids
 msgid "Website Messages"
-msgstr ""
+msgstr "Missatges del lloc web"
 
 #. module: moval_timesheet_compliance
 #: model:ir.model.fields,help:moval_timesheet_compliance.field_timesheet_compliance__website_message_ids
 msgid "Website communication history"
-msgstr ""
+msgstr "Historial de comunicacions del lloc web"
 
 #. module: moval_timesheet_compliance
 #: model_terms:ir.ui.view,arch_db:moval_timesheet_compliance.res_config_settings_view_form_timesheet_compliance
@@ -1424,8 +2124,11 @@ msgid ""
 "When an employee checks out, stop any running timers and register the "
 "incident."
 msgstr ""
+"Quan un empleat registri la sortida, aturar qualsevol temporitzador en marxa"
+" i registrar la incidència."
 
 #. module: moval_timesheet_compliance
+#: model:ir.actions.server,name:moval_timesheet_compliance.action_compliance_analysis_yesterday
 #: model:ir.ui.menu,name:moval_timesheet_compliance.menu_compliance_analysis_yesterday
-msgid "Yesterday"
-msgstr ""
+msgid "Yesterday (analysis)"
+msgstr "Ahir (anàlisi)"

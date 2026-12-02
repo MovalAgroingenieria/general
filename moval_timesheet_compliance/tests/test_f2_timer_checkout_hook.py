@@ -5,7 +5,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
-from odoo import fields
+from odoo import _, fields
 from odoo.tests.common import TransactionCase
 
 from .dummy_timer import DummyTimer
@@ -76,4 +76,7 @@ class TestTimerWatchdogF2(TransactionCase):
         )
         self.assertTrue(incident)
         self.assertGreaterEqual(incident.notify_count, 1)
-        self.assertIn("Checkout detected", incident.note or "")
+        # The note is written in the user language (the database may have no en_US).
+        self.assertIn(
+            _("Checkout detected with an active timer."), incident.note or ""
+        )
