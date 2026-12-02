@@ -9,6 +9,7 @@ from datetime import timedelta
 from urllib.parse import quote
 
 from odoo import _, api, fields, models
+from odoo.tools import format_date
 
 # Core model: one row per (employee, day) with delta, telework, generic Q.
 # Cron, mail (B1/B2/B3/E3), and recompute hooks are implemented in this file.
@@ -126,7 +127,7 @@ class TimesheetCompliance(models.Model):
     )
 
     generic_hours = fields.Float(readonly=True)
-    generic_pct = fields.Float(readonly=True)
+    generic_pct = fields.Float(readonly=True, group_operator="avg")
     generic_state = fields.Selection(
         selection=[
             ("ok", "OK"),
@@ -135,6 +136,21 @@ class TimesheetCompliance(models.Model):
         ],
         readonly=True,
     )
+
+    def name_get(self):
+        # hr.employee name_get is served from hr.employee.public for non-HR users
+        employee_names = dict(self.employee_id.name_get())
+        return [
+            (
+                rec.id,
+                "%s - %s"
+                % (
+                    employee_names.get(rec.employee_id.id, ""),
+                    format_date(self.env, rec.date) if rec.date else "",
+                ),
+            )
+            for rec in self
+        ]
 
     def _sanitize_mail_header(self, value):
         if not value:
@@ -1024,7 +1040,7 @@ class TimesheetCompliance(models.Model):
             rows.append(
                 {
                     "employee_name": rec.employee_id.name,
-                    "telework": "Yes" if rec.telework else "No",
+                    "telework": _("Yes") if rec.telework else _("No"),
                     "attendance_hours": rec.attendance_hours,
                     "timesheet_hours": rec.timesheet_hours,
                     "delta_hours": rec.delta_hours,
@@ -1230,7 +1246,11 @@ class TimesheetCompliance(models.Model):
         )
         return {
             "type": "ir.actions.act_window",
-            "name": "Timesheet lines: %s - %s" % (self.employee_id.name, self.date),
+            "name": _("Timesheet lines: %(employee)s - %(date)s")
+            % {
+                "employee": self.employee_id.name,
+                "date": format_date(self.env, self.date),
+            },
             "res_model": "account.analytic.line",
             "view_mode": "tree,form",
             "domain": domain,
@@ -1245,7 +1265,11 @@ class TimesheetCompliance(models.Model):
         end_dt = fields.Datetime.to_datetime(self.date + timedelta(days=1))
         return {
             "type": "ir.actions.act_window",
-            "name": "Attendances: %s - %s" % (self.employee_id.name, self.date),
+            "name": _("Attendances: %(employee)s - %(date)s")
+            % {
+                "employee": self.employee_id.name,
+                "date": format_date(self.env, self.date),
+            },
             "res_model": "hr.attendance",
             "view_mode": "tree,form",
             "domain": [

@@ -3,9 +3,11 @@
 # pylint: disable=invalid-name,protected-access
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import fields
 from odoo.tests import tagged
+from odoo.tools import format_date
 
 from .common import TimesheetComplianceCase
 
@@ -61,8 +63,90 @@ class TestUxActionContexts(TimesheetComplianceCase):
         self.assertEqual(act.get("domain"), [("date", "=", today)])
         ctx = act.get("context") or {}
         self.assertEqual(ctx.get("search_default_groupby_dept"), 1)
-        self.assertEqual(ctx.get("search_default_compliance_date"), 1)
         self.assertEqual(ctx.get("search_default_groupby_date"), 1)
+
+    def test_period_analysis_actions_do_not_add_month_filter(self):
+        """The period domain must not be combined with the base 'current month'
+        default filter (it hid the previous month days of a week or yesterday)."""
+        m = self.env["timesheet.compliance"]
+        base = self.env.ref(
+            "moval_timesheet_compliance.action_moval_timesheet_compliance_pivot"
+        )
+        self.assertIn("search_default_compliance_date", base.context)
+        first_of_month = fields.Date.to_date("2026-12-01")
+        with patch(
+            "odoo.fields.Date.context_today", return_value=first_of_month
+        ):
+            actions = {
+                "today": m.action_open_analysis_today(),
+                "yesterday": m.action_open_analysis_yesterday(),
+                "this_week": m.action_open_analysis_this_week(),
+                "this_month": m.action_open_analysis_this_month(),
+            }
+        for name, act in actions.items():
+            self.assertNotIn(
+                "search_default_compliance_date", act["context"], name
+            )
+        self.assertEqual(
+            actions["yesterday"]["domain"],
+            [("date", "=", fields.Date.to_date("2026-11-30"))],
+        )
+        self.assertIn(
+            ("date", ">=", fields.Date.to_date("2026-11-30")),
+            actions["this_week"]["domain"],
+        )
+
+    def _compliance_record(self, **vals):
+        employee = self.env["hr.employee"].create({"name": "Employee UX"})
+        values = {
+            "employee_id": employee.id,
+            "date": fields.Date.to_date("2026-12-01"),
+            "state": "ok",
+        }
+        values.update(vals)
+        return self.env["timesheet.compliance"].create(values)
+
+    def test_record_display_name(self):
+        rec = self._compliance_record()
+        self.assertEqual(
+            rec.display_name,
+            "Employee UX - %s" % format_date(self.env, rec.date),
+        )
+
+    def test_button_action_titles_are_translated(self):
+        if not self.env["res.lang"]._lang_get("es_ES"):
+            self.skipTest("es_ES not installed")
+        rec = self._compliance_record().with_context(lang="es_ES")
+        self.assertIn("Employee UX", rec.action_open_timesheets()["name"])
+        self.assertTrue(
+            rec.action_open_timesheets()["name"].startswith("Líneas de parte")
+        )
+        self.assertTrue(
+            rec.action_open_attendances()["name"].startswith("Asistencias")
+        )
+
+    def test_b2_rows_telework_label_is_translated(self):
+        if not self.env["res.lang"]._lang_get("es_ES"):
+            self.skipTest("es_ES not installed")
+        rec = self._compliance_record(telework=True)
+        rows = rec.with_context(lang="es_ES")._get_b2_rows()
+        self.assertEqual(rows[0]["telework"], "Sí")
+
+    def test_generic_pct_is_averaged_when_grouped(self):
+        employee = self.env["hr.employee"].create({"name": "Employee Avg"})
+        recs = self.env["timesheet.compliance"]
+        for day, pct in (("2026-12-01", 0.2), ("2026-12-02", 0.6)):
+            recs |= recs.create(
+                {
+                    "employee_id": employee.id,
+                    "date": fields.Date.to_date(day),
+                    "generic_pct": pct,
+                }
+            )
+        group = recs.read_group(
+            [("id", "in", recs.ids)], ["generic_pct"], ["employee_id"]
+        )[0]
+        self.assertAlmostEqual(group["generic_pct"], 0.4)
 
     def test_compliance_pivot_url_uses_employee_groupby(self):
         """E-mail / weekly pivot deep link keeps group-by keys matching search filters."""

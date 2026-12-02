@@ -52,7 +52,12 @@ class TimesheetComplianceAnalysis(models.Model):
             return {}
         result = action.read()[0]
         result["domain"] = domain
-        return self._moval_action_merge_context(
+        result = self._moval_action_merge_context(
             result,
             search_default_groupby_date=1,
         )
+        # The base action filters the current month by default; combined with the
+        # period domain it would hide days of the previous month (e.g. yesterday on
+        # the 1st, or a week starting in the previous month).
+        result["context"].pop("search_default_compliance_date", None)
+        return result
