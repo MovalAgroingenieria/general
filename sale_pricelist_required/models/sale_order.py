@@ -7,117 +7,52 @@ from odoo import api, fields, models
 class SaleOrder(models.Model):
     _inherit = "sale.order"
 
-    pricelist_price_required = fields.Boolean(related="pricelist_id.warn_missing_price")
-    missing_pricelist_warning = fields.Char(
-        compute="_compute_missing_pricelist_warning",
-        store=False,
-    )
+    pricelist_warning_enabled = fields.Boolean(compute="_compute_pricelist_warning_enabled")
+    missing_pricelist_warning = fields.Char(compute="_compute_missing_pricelist_warning")
 
     @api.depends(
-        "order_line",
-        "order_line.product_id",
-        "order_line.product_uom_qty",
-        "order_line.product_uom",
-        "order_line.price_unit",
-        "order_line.technical_price_unit",
-        "order_line.display_type",
-        "order_line.is_downpayment",
-        "order_line.zero_catalog_pricelist_price",
-        "pricelist_id",
-        "pricelist_id.warn_missing_price",
-        "date_order",
-        "company_id",
-        "currency_id",
         "state",
+        "company_id",
+        "pricelist_id",
+        "pricelist_id.active",
+        "pricelist_id.sequence",
+        "pricelist_id.country_group_ids",
     )
+    def _compute_pricelist_warning_enabled(self):
+        self.pricelist_warning_enabled = False
+        quotations = self.filtered(
+            lambda order: order.state in ("draft", "sent") and order.pricelist_id
+        )
+        for company, orders in quotations.grouped("company_id").items():
+            pricelists = self.env["product.pricelist"].with_company(
+                company or self.env.company
+            ).with_context(country_code=False)
+            default_pricelist = pricelists._get_country_pricelist_multi([])[False]
+            for order in orders:
+                order.pricelist_warning_enabled = order.pricelist_id != default_pricelist
+
+    @api.depends("pricelist_id", "order_line.missing_pricelist_rule", "order_line.product_id")
+    @api.depends_context("lang")
     def _compute_missing_pricelist_warning(self):
-        for record in self:
-            warnings = []
-            if record.state in ("draft", "sent") and record.pricelist_price_required:
-                affected_lines = record.order_line.filtered("missing_pricelist_rule")
-                if affected_lines:
-                    products = ", ".join(
-                        affected_lines.mapped("product_id.display_name")
-                    )
-                    warnings.append(
-                        self.env._(
-                            "The product %(product)s has no price defined in pricelist "
-                            "%(pricelist)s. Review the pricelist before continuing",
-                            product=products,
-                            pricelist=record.pricelist_id.display_name,
-                        )
-                    )
-                zero_catalog_lines = record.order_line.filtered(
-                    "zero_catalog_pricelist_price"
-                )
-                if zero_catalog_lines:
-                    warnings.append(
-                        self.env._(
-                            "The sales price of %(products)s is zero. "
-                            "Review it or enter a price manually.",
-                            products=", ".join(
-                                zero_catalog_lines.mapped("product_id.display_name")
-                            ),
-                        )
-                    )
-            record.missing_pricelist_warning = (
-                "\n\n".join(warnings) if warnings else False
-            )
-
-    def _refresh_pricelist_prices(self, restore_zero_overrides=False):
-        lines = self.order_line.filtered(lambda line: line._is_pricelist_product_line())
-        lines._refresh_pricelist_prices(restore_zero_overrides=restore_zero_overrides)
-
-    @api.onchange("pricelist_id", "date_order", "company_id")
-    def _onchange_refresh_pricelist_prices(self):
-        self.filtered(
-            lambda order: order.state in ("draft", "sent")
-            and order.pricelist_price_required
-        )._refresh_pricelist_prices()
-
-    def write(self, vals):
-        if not {"pricelist_id", "date_order", "company_id", "partner_id"}.intersection(
-            vals
-        ):
-            return super().write(vals)
-        previous = {
-            order.id: (order.pricelist_id, order.date_order, order.company_id)
-            for order in self
-            if order.state in ("draft", "sent")
-        }
-        result = super().write(vals)
         for order in self:
-            old = previous.get(order.id)
-            if (
-                old
-                and order.state in ("draft", "sent")
-                and order.pricelist_price_required
-                and old != (order.pricelist_id, order.date_order, order.company_id)
-            ):
-                order._refresh_pricelist_prices()
-        return result
-
-    def action_check_pricelist_rules(self):
-        self.ensure_one()
-        if self.state in ("draft", "sent") and self.pricelist_price_required:
-            self._refresh_pricelist_prices(restore_zero_overrides=True)
-        return {"type": "ir.actions.client", "tag": "reload"}
+            products = order.order_line.filtered("missing_pricelist_rule").product_id
+            order.missing_pricelist_warning = (
+                self.env._(
+                    "The product %(product)s has no price defined in pricelist "
+                    "%(pricelist)s. Review the pricelist before continuing",
+                    product=", ".join(products.mapped("display_name")),
+                    pricelist=order.pricelist_id.display_name,
+                )
+                if products
+                else False
+            )
 
     def _confirmation_error_message(self):
         error = super()._confirmation_error_message()
-        if error or not self.pricelist_price_required:
+        if error:
             return error
-
-        unresolved_lines = self.order_line.filtered(
-            lambda line: not (line.price_unit and line._has_manual_quotation_price())
-            and line._has_missing_pricelist_rule()
+        self.invalidate_recordset(
+            ["pricelist_warning_enabled", "missing_pricelist_warning"], flush=False
         )
-        if unresolved_lines:
-            return self.env._(
-                "You cannot confirm this quotation. The following products have no "
-                "applicable rule in pricelist %(pricelist)s: %(products)s. "
-                "Add a rule or enter a non-zero manual price.",
-                pricelist=self.pricelist_id.display_name,
-                products=", ".join(unresolved_lines.product_id.mapped("display_name")),
-            )
-        return False
+        self.order_line.invalidate_recordset(["missing_pricelist_rule"], flush=False)
+        return self.missing_pricelist_warning

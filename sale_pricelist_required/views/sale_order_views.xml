@@ -5,26 +5,15 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//form/header" position="inside">
-                <button name="action_check_pricelist_rules"
-                        type="object"
-                        string="Update Pricelist Prices"
-                        icon="fa-search"
-                        invisible="state not in ['draft', 'sent'] or not pricelist_price_required"/>
-            </xpath>
             <xpath expr="//form/header" position="after">
                 <field name="missing_pricelist_warning" invisible="1"/>
-                <field name="pricelist_price_required" invisible="1"/>
                 <widget name="pricelist_rule_warning"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list" position="inside">
                 <field name="missing_pricelist_rule" column_invisible="1"/>
-                <field name="zero_catalog_pricelist_price" column_invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list" position="attributes">
-                <attribute name="decoration-warning"
-                           add="missing_pricelist_rule or zero_catalog_pricelist_price"
-                           separator="or"/>
+                <attribute name="decoration-warning" add="missing_pricelist_rule" separator="or"/>
             </xpath>
         </field>
     </record>

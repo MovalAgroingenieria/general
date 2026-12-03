@@ -58,9 +58,7 @@ class PricelistRuleWarning extends Component {
 
     get affectedLineCount() {
         const lines = this.props.record.data.order_line?.records || [];
-        return lines.filter(
-            (line) => line.data.missing_pricelist_rule || line.data.zero_catalog_pricelist_price
-        ).length;
+        return lines.filter((line) => line.data.missing_pricelist_rule).length;
     }
 }
 

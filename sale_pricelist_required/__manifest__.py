@@ -3,7 +3,7 @@
 
 {
     "name": "Sales Pricelist Control",
-    "summary": "Warn about missing prices and validate quotations before confirmation",
+    "summary": "Warn about missing pricelist rules and require them to confirm quotations",
     "version": "18.0.1.0.0",
     "category": "Sales/Sales",
     "website": "https://www.moval.es",
@@ -11,7 +11,6 @@
     "license": "AGPL-3",
     "depends": ["sale"],
     "data": [
-        "views/product_pricelist_views.xml",
         "views/sale_order_views.xml",
     ],
     "assets": {
