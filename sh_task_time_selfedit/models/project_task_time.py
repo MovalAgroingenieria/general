@@ -69,14 +69,15 @@ class AccountAnalyticLine(models.Model):
                         _('The length of observations must be at least 6 '
                           'characters.'))
 
-    @api.model
-    def create(self, vals):
-        if ('tasktime_observations' in vals and
-                vals['tasktime_observations']):
-            att_obs = vals['tasktime_observations'].lstrip().rstrip()
-            att_obs = re.sub(' +', ' ', att_obs)
-            vals['tasktime_observations'] = att_obs
-        return super(AccountAnalyticLine, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if ('tasktime_observations' in vals and
+                    vals['tasktime_observations']):
+                att_obs = vals['tasktime_observations'].lstrip().rstrip()
+                att_obs = re.sub(' +', ' ', att_obs)
+                vals['tasktime_observations'] = att_obs
+        return super(AccountAnalyticLine, self).create(vals_list)
 
     def write(self, vals):
         resp = super(AccountAnalyticLine, self).write(vals)
