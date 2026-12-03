@@ -26,7 +26,7 @@ For developers
 ~~~~~~~~~~~~~~
 
 To add your SMS service to the selection field:
-|
+
 .. code-block:: python
 
    class ResConfigSettings(models.TransientModel):
