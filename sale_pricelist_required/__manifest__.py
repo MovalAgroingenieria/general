@@ -3,7 +3,7 @@
 
 {
     "name": "Sales Pricelist Control",
-    "summary": "Warn about missing pricelist rules and require them to confirm quotations",
+    "summary": "Warn about missing pricelist rules on quotations",
     "version": "18.0.1.0.0",
     "category": "Sales/Sales",
     "website": "https://www.moval.es",

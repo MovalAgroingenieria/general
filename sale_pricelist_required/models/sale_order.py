@@ -46,13 +46,3 @@ class SaleOrder(models.Model):
                 if products
                 else False
             )
-
-    def _confirmation_error_message(self):
-        error = super()._confirmation_error_message()
-        if error:
-            return error
-        self.invalidate_recordset(
-            ["pricelist_warning_enabled", "missing_pricelist_warning"], flush=False
-        )
-        self.order_line.invalidate_recordset(["missing_pricelist_rule"], flush=False)
-        return self.missing_pricelist_warning
