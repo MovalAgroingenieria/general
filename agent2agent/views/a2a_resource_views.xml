@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="a2a_resource_view_tree" model="ir.ui.view">
+        <field name="name">a2a.resource.tree</field>
+        <field name="model">a2a.resource</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="sequence" widget="handle" />
+                <field name="code" />
+                <field name="name" />
+                <field name="url" widget="url" />
+                <field name="audience" />
+                <field name="keywords" optional="show" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="a2a_resource_view_form" model="ir.ui.view">
+        <field name="name">a2a.resource.form</field>
+        <field name="model">a2a.resource</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="bg-danger"
+                        attrs="{'invisible': [('active', '=', True)]}"
+                    />
+                    <div class="oe_title">
+                        <label for="name" />
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" />
+                            <field name="url" widget="url" />
+                            <field name="active" invisible="1" />
+                        </group>
+                        <group>
+                            <field name="audience" />
+                            <field name="access_conditions" />
+                        </group>
+                    </group>
+                    <group>
+                        <field name="description" />
+                        <field name="keywords" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="a2a_resource_view_search" model="ir.ui.view">
+        <field name="name">a2a.resource.search</field>
+        <field name="model">a2a.resource</field>
+        <field name="arch" type="xml">
+            <search>
+                <field
+                    name="name"
+                    filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('keywords', 'ilike', self)]"
+                />
+                <field name="url" />
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]" />
+                <group expand="0" string="Group By">
+                    <filter
+                        string="Audience"
+                        name="group_audience"
+                        context="{'group_by': 'audience'}"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="a2a_resource_action" model="ir.actions.act_window">
+        <field name="name">Public Catalog</field>
+        <field name="res_model">a2a.resource</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add an approved public resource</p>
+            <p>The reception agent only answers with resources listed here.</p>
+        </field>
+    </record>
+</odoo>

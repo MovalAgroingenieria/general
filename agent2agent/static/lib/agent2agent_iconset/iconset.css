@@ -1,0 +1,51 @@
+@font-face {
+  font-family: 'agent2agent_iconset';
+  src:  url('fonts/agent2agent_iconset.eot?7kge4i');
+  src:  url('fonts/agent2agent_iconset.eot?7kge4i#iefix') format('embedded-opentype'),
+    url('fonts/agent2agent_iconset.ttf?7kge4i') format('truetype'),
+    url('fonts/agent2agent_iconset.woff?7kge4i') format('woff'),
+    url('fonts/agent2agent_iconset.svg?7kge4i#agent2agent_iconset') format('svg');
+  font-weight: normal;
+  font-style: normal;
+}
+
+/* Simplified fa-agent2agent- class (inspired by the native Base Fontawesome module) */
+[class^="fa-agent2agent-"], [class*=" fa-agent2agent-"] {
+   display: inline-block;
+   font-family: agent2agent_iconset;
+   font-style: normal;
+   font-weight: normal;
+   font-variant: normal;
+   text-rendering: auto;
+}
+
+/* Render duotone icons */
+[class*="-duotone"]::before {
+   opacity: 1;
+}
+[class*="-duotone"]::after {
+   opacity: 0.4;
+   margin-left: -1em;
+}
+
+/* Print duotone */
+.duotone-print-white::after {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.6);
+}
+.duotone-print-color::after {
+  opacity: 1;
+  /* Overwritten by js */
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Icons */
+.fa-agent2agent-logo:before {
+  content: "\e900";
+}
+.fa-agent2agent-logo-duotone::before {
+  content: "\e901";
+}
+.fa-agent2agent-logo-duotone::after {
+  content: "\e902";
+}

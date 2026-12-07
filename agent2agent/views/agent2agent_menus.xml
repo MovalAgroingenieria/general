@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <menuitem
+        id="menu_agent2agent_root"
+        name="Agent2Agent"
+        web_icon="agent2agent,static/description/icon.png"
+        groups="agent2agent.group_a2a_user"
+        sequence="90"
+    />
+
+    <menuitem
+        id="menu_a2a_task"
+        name="Tasks"
+        parent="menu_agent2agent_root"
+        action="a2a_task_action"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_a2a_configuration"
+        name="Configuration"
+        parent="menu_agent2agent_root"
+        groups="agent2agent.group_a2a_manager"
+        sequence="100"
+    />
+
+    <menuitem
+        id="menu_a2a_settings"
+        name="Settings"
+        parent="menu_a2a_configuration"
+        action="action_a2a_config_settings"
+        groups="base.group_system"
+        sequence="1"
+    />
+
+    <menuitem
+        id="menu_a2a_consumer"
+        name="Consumers"
+        parent="menu_a2a_configuration"
+        action="a2a_consumer_action"
+        sequence="10"
+    />
+
+    <menuitem
+        id="menu_a2a_resource"
+        name="Public Catalog"
+        parent="menu_a2a_configuration"
+        action="a2a_resource_action"
+        sequence="20"
+    />
+</odoo>

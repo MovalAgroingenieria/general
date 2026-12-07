@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.agent2agent</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('settings')]" position="inside">
+                <div
+                    id="agent2agent_settings"
+                    class="app_settings_block"
+                    data-string="Agent2Agent"
+                    string="Agent2Agent"
+                    data-key="agent2agent"
+                    groups="agent2agent.group_a2a_manager"
+                >
+                    <h2>Agent Card</h2>
+                    <div class="row mt16 o_settings_container" name="a2a_card_container">
+                        <div class="col-12 col-lg-6 o_setting_box" id="a2a_agent_identity">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_agent_name" />
+                                <div class="text-muted">
+                                    Name other agents read in the Agent Card.
+                                    {company} is replaced by the company name.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field
+                                        name="a2a_agent_name"
+                                        placeholder="{company} Reception Agent"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box" id="a2a_public_url">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_public_url" />
+                                <div class="text-muted">
+                                    Base URL announced for the /a2a endpoint. Leave
+                                    empty to use web.base.url.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field name="a2a_public_url" placeholder="https://..." />
+                                </div>
+                                <div class="mt8">
+                                    <a
+                                        href="/.well-known/agent-card.json"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="oe_link"
+                                    >
+                                        <i class="fa fa-arrow-right" />
+                                        Open the published Agent Card
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box" id="a2a_agent_description">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_agent_description" />
+                                <div class="text-muted">
+                                    What the agent does, which information it shares
+                                    and how to get access. {company} is replaced by the
+                                    company name. Leave empty to use a generic
+                                    description.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field
+                                        name="a2a_agent_description"
+                                        class="w-100"
+                                        rows="8"
+                                        placeholder="Public reception agent of {company}: it points other agents to the official public resources and asks for clarification when a request is ambiguous..."
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h2>Triage Model</h2>
+                    <div class="row mt16 o_settings_container" name="a2a_llm_container">
+                        <div class="col-12 col-lg-6 o_setting_box" id="a2a_llm_server">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Model Server</span>
+                                <div class="text-muted">
+                                    OpenAI-compatible API (OpenAI, Ollama, vLLM...) that
+                                    decides how to handle each request. Without it, only
+                                    the catalog rules answer.
+                                </div>
+                                <div class="content-group mt16">
+                                    <div class="row">
+                                        <label for="a2a_llm_base_url" class="col-lg-4 o_light_label" string="URL" />
+                                        <field name="a2a_llm_base_url" placeholder="https://api.openai.com/v1" />
+                                    </div>
+                                    <div class="row">
+                                        <label for="a2a_llm_model" class="col-lg-4 o_light_label" string="Model" />
+                                        <field name="a2a_llm_model" placeholder="gpt-4.1-mini" />
+                                    </div>
+                                    <div class="row">
+                                        <label for="a2a_llm_api_key" class="col-lg-4 o_light_label" string="API Key" />
+                                        <field name="a2a_llm_api_key" password="True" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box" id="a2a_llm_tuning">
+                            <div class="o_setting_right_pane">
+                                <span class="o_form_label">Request Options</span>
+                                <div class="text-muted">
+                                    Timeout of a blocking request and JSON parameters
+                                    added to each call.
+                                </div>
+                                <div class="content-group mt16">
+                                    <div class="row">
+                                        <label for="a2a_llm_timeout" class="col-lg-4 o_light_label" string="Timeout (s)" />
+                                        <field name="a2a_llm_timeout" class="oe_inline" />
+                                    </div>
+                                    <div class="row">
+                                        <label for="a2a_llm_extra_params" class="col-lg-4 o_light_label" string="Extra" />
+                                        <field name="a2a_llm_extra_params" placeholder='{"temperature": 0}' />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 o_setting_box" id="a2a_agent_instructions">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_agent_instructions" />
+                                <div class="text-muted">
+                                    Public facts the model may use to answer directly.
+                                    Requests not covered here nor by the catalog are
+                                    escalated to a person. Never write confidential
+                                    information.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field
+                                        name="a2a_agent_instructions"
+                                        class="w-100"
+                                        rows="8"
+                                        placeholder="Office hours: Monday to Friday, 8:00-15:00. Services: ..."
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h2 groups="base.group_system">Escalation Oracle</h2>
+                    <div class="row mt16 o_settings_container" name="a2a_oracle_container" groups="base.group_system">
+                        <div class="col-12 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_oracle_provider" />
+                                <div class="text-muted">
+                                    Manual keeps escalations in the chatter. ChatGPT Workspace
+                                    receives them through the API and answers by email.
+                                    Configure an incoming mailbox delivering to the a2a-oracle
+                                    alias in this database before enabling the provider.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field name="a2a_oracle_provider" />
+                                    <div attrs="{'invisible': [('a2a_oracle_provider', '=', 'manual')]}">
+                                        <div class="row">
+                                            <label for="a2a_oracle_channel_id" class="col-lg-4 o_light_label" />
+                                            <field name="a2a_oracle_channel_id" placeholder="agtch_..." />
+                                        </div>
+                                        <div class="row">
+                                            <label for="a2a_oracle_access_token" class="col-lg-4 o_light_label" />
+                                            <field name="a2a_oracle_access_token" password="True" />
+                                        </div>
+                                        <div class="row">
+                                            <label for="a2a_oracle_reply_email" class="col-lg-4 o_light_label" />
+                                            <field name="a2a_oracle_reply_email" placeholder="a2a-oracle@example.com" />
+                                        </div>
+                                        <div class="row">
+                                            <label for="a2a_oracle_sender" class="col-lg-4 o_light_label" />
+                                            <field name="a2a_oracle_sender" placeholder="oracle@example.com" />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h2>A2A Tasks</h2>
+                    <div class="row mt16 o_settings_container" name="a2a_tasks_container">
+                        <div class="col-12 col-lg-6 o_setting_box" id="a2a_retention">
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_retention_days" />
+                                <div class="text-muted">
+                                    Delete tasks without activity for this number of
+                                    days. 0 keeps them forever.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field name="a2a_retention_days" class="oe_inline" />
+                                    days
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_a2a_config_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'agent2agent', 'bin_size': False}</field>
+    </record>
+</odoo>

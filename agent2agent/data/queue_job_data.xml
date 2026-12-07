@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo noupdate="1">
+    <record id="queue_job_channel_agent2agent" model="queue.job.channel">
+        <field name="name">agent2agent</field>
+        <field name="parent_id" ref="queue_job.channel_root" />
+    </record>
+    <record id="queue_job_function_a2a_task_process" model="queue.job.function">
+        <field name="model_id" ref="model_a2a_task" />
+        <field name="method">_a2a_job_process</field>
+        <field name="channel_id" ref="queue_job_channel_agent2agent" />
+        <field name="retry_pattern" eval="{1: 10, 3: 60}" />
+    </record>
+    <record id="queue_job_function_a2a_task_oracle" model="queue.job.function">
+        <field name="model_id" ref="model_a2a_task" />
+        <field name="method">_a2a_job_oracle</field>
+        <field name="channel_id" ref="queue_job_channel_agent2agent" />
+        <field name="retry_pattern" eval="{1: 10, 3: 60}" />
+    </record>
+</odoo>

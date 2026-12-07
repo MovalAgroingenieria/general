@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="a2a_consumer_key_show_view_form" model="ir.ui.view">
+        <field name="name">a2a.consumer.key.show.form</field>
+        <field name="model">a2a.consumer.key.show</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <h3 class="fw-bold">Write down this API key</h3>
+                    <p>
+                        It is shown only now: Odoo keeps just a fingerprint and
+                        cannot display it again. Hand it securely to the operator of
+                        <field name="consumer_id" class="oe_inline" readonly="1" />,
+                        who must send it in the <code>X-API-Key</code> header.
+                    </p>
+                    <p>
+                        <code>
+                            <field name="key" readonly="1" widget="CopyClipboardChar" />
+                        </code>
+                    </p>
+                </sheet>
+                <footer>
+                    <button special="cancel" data-hotkey="z" string="Done" />
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

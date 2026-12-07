@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="a2a_task_view_tree" model="ir.ui.view">
+        <field name="name">a2a.task.tree</field>
+        <field name="model">a2a.task</field>
+        <field name="arch" type="xml">
+            <tree
+                create="0"
+                edit="0"
+                decoration-info="state == 'working'"
+                decoration-success="state == 'completed'"
+                decoration-warning="state in ('input_required', 'auth_required')"
+                decoration-danger="state in ('failed', 'rejected')"
+                decoration-muted="state == 'canceled'"
+            >
+                <field name="last_update_date" />
+                <field name="consumer_id" />
+                <field name="name" />
+                <field name="outcome" optional="show" />
+                <field name="route" optional="hide" />
+                <field name="urgency" optional="hide" />
+                <field name="llm_tokens" optional="hide" sum="Tokens" />
+                <field name="conversation_count" optional="hide" />
+                <field name="context_id" optional="hide" />
+                <field name="a2a_id" optional="hide" />
+                <field name="state" widget="badge" />
+            </tree>
+        </field>
+    </record>
+
+    <record id="a2a_task_view_form" model="ir.ui.view">
+        <field name="name">a2a.task.form</field>
+        <field name="model">a2a.task</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_send_to_oracle" type="object" class="btn-primary"
+                        string="Send to Oracle" groups="base.group_system"
+                        attrs="{'invisible': ['|', '|', ('state', '!=', 'working'), ('outcome', '!=', 'escalated'), ('oracle_state', 'in', ['sent', 'answered'])]}" />
+                    <field name="state" widget="statusbar" />
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="consumer_id" />
+                            <field name="outcome" />
+                            <field name="route" />
+                            <field name="urgency" />
+                            <field name="last_update_date" />
+                        </group>
+                        <group>
+                            <field name="a2a_id" />
+                            <field name="context_id" />
+                            <field name="create_date" string="Received On" />
+                            <field name="escalation_date" />
+                            <field name="llm_model" />
+                            <field name="llm_tokens" />
+                            <field name="llm_latency_ms" />
+                        </group>
+                    </group>
+                    <div
+                        class="alert alert-info"
+                        role="status"
+                        attrs="{'invisible': ['|', ('outcome', '!=', 'escalated'), ('state', '!=', 'working')]}"
+                    >
+                        The remote agent is waiting for an answer: write it with
+                        <b>Send message</b> in the chatter (a <b>Log note</b> stays
+                        internal).
+                    </div>
+                    <notebook>
+                        <page string="Conversation" name="conversation">
+                            <field name="conversation_ids">
+                                <tree
+                                    decoration-info="role == 'user'"
+                                    decoration-muted="role == 'artifact'"
+                                >
+                                    <field name="sequence" invisible="1" />
+                                    <field name="create_date" string="Date" />
+                                    <field name="role" />
+                                    <field name="text" />
+                                    <field name="data_json" optional="hide" />
+                                    <field name="other_parts" optional="hide" />
+                                </tree>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="role" />
+                                            <field name="create_date" string="Date" />
+                                        </group>
+                                        <group>
+                                            <field name="reference" />
+                                            <field name="other_parts" />
+                                        </group>
+                                    </group>
+                                    <separator string="Text" />
+                                    <field name="text" />
+                                    <separator
+                                        string="Structured Data"
+                                        attrs="{'invisible': [('data_json', '=', False)]}"
+                                    />
+                                    <field
+                                        name="data_json"
+                                        class="font-monospace"
+                                        attrs="{'invisible': [('data_json', '=', False)]}"
+                                    />
+                                </form>
+                            </field>
+                        </page>
+                        <page
+                            string="Escalation"
+                            name="escalation"
+                            attrs="{'invisible': [('escalation_context_text', '=', False)]}"
+                        >
+                            <group>
+                                <field name="oracle_state" />
+                                <field name="oracle_error" />
+                            </group>
+                            <field name="escalation_context_text" class="font-monospace" />
+                        </page>
+                        <page string="Raw Task" name="raw" groups="base.group_no_one">
+                            <field name="raw_json" class="font-monospace" />
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" />
+                    <field name="message_ids" />
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="a2a_task_view_search" model="ir.ui.view">
+        <field name="name">a2a.task.search</field>
+        <field name="model">a2a.task</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" />
+                <field name="consumer_id" />
+                <field name="a2a_id" />
+                <field name="context_id" />
+                <field
+                    name="conversation_ids"
+                    string="Message Text"
+                    filter_domain="[('conversation_ids.text', 'ilike', self)]"
+                />
+                <filter
+                    string="Waiting for Us"
+                    name="working"
+                    domain="[('state', '=', 'working')]"
+                />
+                <filter
+                    string="Waiting for Remote Agent"
+                    name="input_required"
+                    domain="[('state', 'in', ('input_required', 'auth_required'))]"
+                />
+                <filter
+                    string="Completed"
+                    name="completed"
+                    domain="[('state', '=', 'completed')]"
+                />
+                <filter
+                    string="Failed or Rejected"
+                    name="failed"
+                    domain="[('state', 'in', ('failed', 'rejected'))]"
+                />
+                <separator />
+                <filter
+                    string="Not Answered"
+                    name="not_answered"
+                    domain="[('outcome', 'in', ('not_found', 'unsupported'))]"
+                />
+                <filter
+                    string="Escalated"
+                    name="escalated"
+                    domain="[('escalation_date', '!=', False)]"
+                />
+                <separator />
+                <filter string="Last Update" name="last_update" date="last_update_date" />
+                <group expand="0" string="Group By">
+                    <filter
+                        string="Consumer"
+                        name="group_consumer"
+                        context="{'group_by': 'consumer_id'}"
+                    />
+                    <filter string="State" name="group_state" context="{'group_by': 'state'}" />
+                    <filter
+                        string="Outcome"
+                        name="group_outcome"
+                        context="{'group_by': 'outcome'}"
+                    />
+                    <filter
+                        string="Route"
+                        name="group_route"
+                        context="{'group_by': 'route'}"
+                    />
+                    <filter
+                        string="Context"
+                        name="group_context"
+                        context="{'group_by': 'context_id'}"
+                    />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="a2a_task_action" model="ir.actions.act_window">
+        <field name="name">A2A Tasks</field>
+        <field name="res_model">a2a.task</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No A2A tasks yet</p>
+            <p>Tasks appear here when a registered agent talks to the /a2a endpoint.</p>
+        </field>
+    </record>
+</odoo>
