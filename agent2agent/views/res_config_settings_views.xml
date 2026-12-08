@@ -16,6 +16,27 @@
                 >
                     <h2>Agent Card</h2>
                     <div class="row mt16 o_settings_container" name="a2a_card_container">
+                        <div
+                            class="col-12 col-lg-6 o_setting_box"
+                            id="a2a_agent_company"
+                            groups="base.group_multi_company"
+                        >
+                            <div class="o_setting_right_pane">
+                                <label for="a2a_company_id" />
+                                <div class="text-muted">
+                                    Company represented by the agent, whatever the
+                                    company you are working in: its name, website,
+                                    description and knowledge are used.
+                                </div>
+                                <div class="content-group mt16">
+                                    <field
+                                        name="a2a_company_id"
+                                        required="1"
+                                        options="{'no_create': True, 'no_open': True}"
+                                    />
+                                </div>
+                            </div>
+                        </div>
                         <div class="col-12 col-lg-6 o_setting_box" id="a2a_agent_identity">
                             <div class="o_setting_right_pane">
                                 <label for="a2a_agent_name" />
@@ -60,8 +81,9 @@
                                 <div class="text-muted">
                                     What the agent does, which information it shares
                                     and how to get access. {company} is replaced by the
-                                    company name. Leave empty to use a generic
-                                    description.
+                                    company name. Translatable: each remote agent
+                                    reads it in the language it requests. Leave empty
+                                    to use a generic description.
                                 </div>
                                 <div class="content-group mt16">
                                     <field

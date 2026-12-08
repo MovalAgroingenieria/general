@@ -231,11 +231,18 @@ msgid "Agent Card"
 msgstr "Agent Card"
 
 #. module: agent2agent
+#: model:ir.model.fields,field_description:agent2agent.field_res_config_settings__a2a_company_id
+msgid "Agent Company"
+msgstr "Empresa de l'agent"
+
+#. module: agent2agent
+#: model:ir.model.fields,field_description:agent2agent.field_res_company__a2a_agent_description
 #: model:ir.model.fields,field_description:agent2agent.field_res_config_settings__a2a_agent_description
 msgid "Agent Description"
 msgstr "Descripció de l'agent"
 
 #. module: agent2agent
+#: model:ir.model.fields,field_description:agent2agent.field_res_company__a2a_agent_instructions
 #: model:ir.model.fields,field_description:agent2agent.field_res_config_settings__a2a_agent_instructions
 msgid "Agent Knowledge"
 msgstr "Coneixement de l'agent"
@@ -357,6 +364,11 @@ msgstr ""
 "aquests termes: preferiu frases concretes a paraules genèriques."
 
 #. module: agent2agent
+#: model:ir.model,name:agent2agent.model_res_company
+msgid "Companies"
+msgstr "Empreses"
+
+#. module: agent2agent
 #: model_terms:ir.ui.view,arch_db:agent2agent.a2a_consumer_view_form
 msgid "Company or person operating the agent"
 msgstr "Empresa o persona que opera l'agent"
@@ -365,6 +377,26 @@ msgstr "Empresa o persona que opera l'agent"
 #: model:ir.model.fields,help:agent2agent.field_a2a_consumer__partner_id
 msgid "Company or person that operates this external agent."
 msgstr "Empresa o persona que opera aquest agent extern."
+
+#. module: agent2agent
+#: model_terms:ir.ui.view,arch_db:agent2agent.res_config_settings_view_form
+msgid ""
+"Company represented by the agent, whatever the\n"
+"                                    company you are working in: its name, website,\n"
+"                                    description and knowledge are used."
+msgstr ""
+"Empresa que representa l'agent, sigui quina sigui l'empresa en què "
+"treballeu: se n'utilitzen el nom, el lloc web, la descripció i el "
+"coneixement."
+
+#. module: agent2agent
+#: model:ir.model.fields,help:agent2agent.field_res_config_settings__a2a_company_id
+msgid ""
+"Company represented by the reception agent: its name, website, description "
+"and knowledge are published. Empty: the company of the public user."
+msgstr ""
+"Empresa que representa l'agent de recepció: se'n publiquen el nom, el lloc "
+"web, la descripció i el coneixement. Buit: l'empresa de l'usuari públic."
 
 #. module: agent2agent
 #: model:ir.model.fields.selection,name:agent2agent.selection__a2a_task__state__completed
@@ -470,13 +502,16 @@ msgid "Description"
 msgstr "Descripció"
 
 #. module: agent2agent
+#: model:ir.model.fields,help:agent2agent.field_res_company__a2a_agent_description
 #: model:ir.model.fields,help:agent2agent.field_res_config_settings__a2a_agent_description
 msgid ""
-"Description published in the Agent Card; {company} is replaced by the "
-"company name. Empty: a generic description of a reception agent."
+"Description published in the Agent Card, in the language requested by the "
+"remote agent; {company} is replaced by the company name. Empty: a generic "
+"description of a reception agent."
 msgstr ""
-"Descripció publicada a l'Agent Card; {company} se substitueix pel nom de "
-"l'empresa. Buit: una descripció genèrica d'un agent de recepció."
+"Descripció publicada a l'Agent Card, en l'idioma que sol·licita l'agent "
+"remot; {company} se substitueix pel nom de l'empresa. Buit: una descripció "
+"genèrica d'un agent de recepció."
 
 #. module: agent2agent
 #: model:ir.model.fields.selection,name:agent2agent.selection__a2a_task__route__answer
@@ -1118,6 +1153,7 @@ msgstr ""
 " escriviu mai informació confidencial."
 
 #. module: agent2agent
+#: model:ir.model.fields,help:agent2agent.field_res_company__a2a_agent_instructions
 #: model:ir.model.fields,help:agent2agent.field_res_config_settings__a2a_agent_instructions
 msgid ""
 "Public facts the triage model may use to answer directly (schedules, "
@@ -1576,12 +1612,14 @@ msgstr "El que els agents remots trobaran en aquest recurs."
 msgid ""
 "What the agent does, which information it shares\n"
 "                                    and how to get access. {company} is replaced by the\n"
-"                                    company name. Leave empty to use a generic\n"
-"                                    description."
+"                                    company name. Translatable: each remote agent\n"
+"                                    reads it in the language it requests. Leave empty\n"
+"                                    to use a generic description."
 msgstr ""
 "Què fa l'agent, quina informació comparteix i com obtenir-hi accés. "
-"{company} se substitueix pel nom de l'empresa. Deixeu-lo buit per utilitzar "
-"una descripció genèrica."
+"{company} se substitueix pel nom de l'empresa. Traduïble: cada agent remot "
+"la llegeix en l'idioma que sol·licita. Deixeu-la buida per utilitzar una "
+"descripció genèrica."
 
 #. module: agent2agent
 #: model_terms:ir.ui.view,arch_db:agent2agent.a2a_consumer_view_form

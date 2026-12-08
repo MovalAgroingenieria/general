@@ -6,8 +6,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
-DESCRIPTION_PARAM = "agent2agent.agent_description"
-INSTRUCTIONS_PARAM = "agent2agent.agent_instructions"
+from .res_company import AGENT_COMPANY_PARAM
 
 
 class ResConfigSettings(models.TransientModel):
@@ -26,11 +25,18 @@ class ResConfigSettings(models.TransientModel):
         help="Name published in the Agent Card; {company} is replaced by the "
         "company name. Empty: '{company} Reception Agent'.",
     )
-    # Text fields cannot use config_parameter: stored by get/set_values.
+    # Not a config_parameter field: get/set_values fall back to the company of
+    # the public user when the parameter is empty or points to a deleted company.
+    a2a_company_id = fields.Many2one(
+        "res.company",
+        string="Agent Company",
+        help="Company represented by the reception agent: its name, website, "
+        "description and knowledge are published. Empty: the company of the "
+        "public user.",
+    )
     a2a_agent_description = fields.Text(
-        string="Agent Description",
-        help="Description published in the Agent Card; {company} is replaced by "
-        "the company name. Empty: a generic description of a reception agent.",
+        related="a2a_company_id.a2a_agent_description",
+        readonly=False,
     )
     a2a_public_url = fields.Char(
         string="A2A Public URL",
@@ -67,10 +73,8 @@ class ResConfigSettings(models.TransientModel):
         '"none"} or {"temperature": 0}.',
     )
     a2a_agent_instructions = fields.Text(
-        string="Agent Knowledge",
-        help="Public facts the triage model may use to answer directly (schedules, "
-        "services, policies...). {company} is replaced by the company name. "
-        "Never put confidential information here.",
+        related="a2a_company_id.a2a_agent_instructions",
+        readonly=False,
     )
 
     a2a_oracle_provider = fields.Selection(
@@ -133,22 +137,14 @@ class ResConfigSettings(models.TransientModel):
     @api.model
     def get_values(self):
         res = super().get_values()
-        param = self.env["ir.config_parameter"].sudo()
-        res.update(
-            a2a_agent_description=param.get_param(DESCRIPTION_PARAM),
-            a2a_agent_instructions=param.get_param(INSTRUCTIONS_PARAM),
-        )
+        # pylint: disable=protected-access
+        res["a2a_company_id"] = self.env["res.company"]._a2a_agent_company().id
         return res
 
     def set_values(self):
         res = super().set_values()
-        param = self.env["ir.config_parameter"].sudo()
-        param.set_param(
-            DESCRIPTION_PARAM,
-            (self.a2a_agent_description or "").strip() or False,
-        )
-        param.set_param(
-            INSTRUCTIONS_PARAM,
-            (self.a2a_agent_instructions or "").strip() or False,
+        self.env["ir.config_parameter"].sudo().set_param(
+            AGENT_COMPANY_PARAM,
+            self.a2a_company_id.id or False,
         )
         return res

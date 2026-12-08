@@ -205,7 +205,9 @@ class A2aResponder(models.AbstractModel):
     def _neutral_terms(self):
         """Words of the company name: present in most questions, so they do not
         tell resources apart."""
-        return set(normalize(self.env.company.sudo().name).split())
+        # pylint: disable=protected-access
+        company = self.env["res.company"]._a2a_agent_company()
+        return set(normalize(company.name or "").split())
 
     @api.model
     def _keywords(self, resource, neutral_terms):
@@ -483,13 +485,14 @@ class A2aResponder(models.AbstractModel):
 
     @api.model
     def _triage_messages(self, consumer, task, text, resources):
-        param = self.env["ir.config_parameter"].sudo()
-        company = self.env.company.sudo().name
+        # pylint: disable=protected-access
+        agent_company = self.env["res.company"]._a2a_agent_company()
+        company = agent_company.name
         system = TRIAGE_PROMPT.format(
             company=company,
             partner=consumer.partner_id.commercial_partner_id.display_name,
             max_resources=MAX_RESOURCES,
-            knowledge=(param.get_param("agent2agent.agent_instructions") or "")
+            knowledge=(agent_company.a2a_agent_instructions or "")
             .strip()
             .replace("{company}", company)
             or "(none)",

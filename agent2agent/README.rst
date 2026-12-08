@@ -86,10 +86,21 @@ Settings
 
 In *Settings > Agent2Agent* (or *Agent2Agent > Configuration > Settings*):
 
+* **Agent Company** (only shown with multiple companies): the company the
+  agent represents, whatever the company the user is working in. Its name and
+  website are the provider of the card, and its **Agent Description** and
+  **Agent Knowledge** are the ones edited here and used by the agent. Empty:
+  the company of the public user (stored in the ``agent2agent.company_id``
+  system parameter). There is one reception agent per database.
 * **Agent Name** and **Agent Description**: published in the Agent Card;
   ``{company}`` is replaced by the company name. Leave them empty to use the
   defaults (``{company} Reception Agent`` and a generic description of a
-  reception agent). The provider of the card is the company (name and website).
+  reception agent).
+* The **Agent Description** is translatable: the text area edits the language
+  of the current user and the language button opens the other translations.
+  The card is returned in the language requested in the ``Accept-Language``
+  header (English when it is missing or not installed), and is sent with
+  ``Vary: Accept-Language``. The name is not translated.
 * **A2A Public URL**: public base URL announced to remote agents, e.g.
   ``https://agents.example.com``. When empty, ``web.base.url`` is used; behind
   a reverse proxy set it explicitly (or freeze ``web.base.url`` with the
@@ -110,7 +121,8 @@ In *Settings > Agent2Agent* (or *Agent2Agent > Configuration > Settings*):
 * **Agent Knowledge**: public facts the model may use to answer directly
   (office hours, services, policies...). It is sent to the model provider:
   never write confidential information. Requests that neither the knowledge nor
-  the catalog answer are escalated.
+  the catalog answer are escalated. It is not translated: the model answers in
+  the language of the question.
 * **A2A Task Retention (days)**: tasks without activity for longer are deleted
   by the daily *A2A: Purge old tasks* cron. ``0`` (default) keeps them forever.
 

@@ -4,7 +4,7 @@
 {
     "name": "Agent2Agent (A2A) Reception",
     "summary": "A2A protocol endpoint for agent-to-agent communication",
-    "version": "16.0.1.0.0",
+    "version": "16.0.1.1.0",
     "category": "Tools",
     "website": "https://www.moval.es",
     "author": "Moval Agroingeniería",

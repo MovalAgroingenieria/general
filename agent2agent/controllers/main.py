@@ -55,12 +55,29 @@ class A2aController(http.Controller):
         save_session=False,
     )
     def agent_card(self):
-        card = agent_card_to_dict(build_agent_card(request.env))
+        card = agent_card_to_dict(
+            build_agent_card(request.env(context=self._card_context())),
+        )
         return Response(
             json.dumps(card),
             content_type="application/json",
-            headers=[("Cache-Control", "public, max-age=300")],
+            # The description is translated according to Accept-Language.
+            headers=[
+                ("Cache-Control", "public, max-age=300"),
+                ("Vary", "Accept-Language"),
+            ],
         )
+
+    @staticmethod
+    def _card_context():
+        """Language of the card: the one requested if installed, else English.
+
+        Odoo would fall back to the company language, but remote agents rarely
+        send Accept-Language and the source of the texts is English.
+        """
+        lang = request.best_lang
+        installed = {code for code, _name in request.env["res.lang"].get_installed()}
+        return dict(request.env.context, lang=lang if lang in installed else "en_US")
 
     @http.route(
         ENDPOINT_PATH,

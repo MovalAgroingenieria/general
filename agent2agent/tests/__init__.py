@@ -1,1 +1,1 @@
-from . import test_oracle
+from . import test_agent_identity, test_oracle

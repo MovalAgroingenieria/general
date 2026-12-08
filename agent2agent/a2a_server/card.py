@@ -33,21 +33,32 @@ def get_public_url(env):
     return (url or "").rstrip("/")
 
 
+def get_agent_company(env):
+    """Company represented by the agent (as superuser), in the env language."""
+    # pylint: disable=protected-access
+    return env["res.company"]._a2a_agent_company()
+
+
 def get_agent_identity(env):
-    """(name, description) published in the card: settings or defaults."""
+    """(name, description) published in the card: settings or defaults.
+
+    The description is translated in the language of ``env`` (the one
+    requested with Accept-Language for public requests).
+    """
     param = env["ir.config_parameter"].sudo()
-    company = env.company.sudo().name or "Odoo"
+    agent_company = get_agent_company(env)
+    company = agent_company.name or "Odoo"
     name = param.get_param("agent2agent.agent_name") or DEFAULT_AGENT_NAME
     description = (
-        param.get_param("agent2agent.agent_description") or DEFAULT_AGENT_DESCRIPTION
-    )
+        agent_company.a2a_agent_description or ""
+    ).strip() or DEFAULT_AGENT_DESCRIPTION
     return name.replace("{company}", company), description.replace("{company}", company)
 
 
 def build_agent_card(env):
     base_url = get_public_url(env)
     endpoint = base_url + ENDPOINT_PATH
-    company = env.company.sudo()
+    company = get_agent_company(env)
     name, description = get_agent_identity(env)
     card = AgentCard(
         name=name,
