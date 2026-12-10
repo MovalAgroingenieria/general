@@ -10,6 +10,15 @@ class IrAttachment(models.Model):
     _inherit = 'ir.attachment'
 
     @api.model
+    def _search(self, args, offset=0, limit=None, order=None, count=False,
+                access_rights_uid=None):
+        # Compare stored event IDs without expanding recurring occurrences.
+        return super(IrAttachment, self.with_context(virtual_id=False))._search(
+            args, offset=offset, limit=limit, order=order, count=count,
+            access_rights_uid=access_rights_uid,
+        )
+
+    @api.model
     def create(self, vals):
         if (vals.get('res_model') == 'calendar.event'
                 and isinstance(vals.get('res_id'), basestring)

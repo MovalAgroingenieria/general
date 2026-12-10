@@ -14,7 +14,9 @@
         'calendar',
         'web',
     ],
-    'data': [],
+    'data': [
+        'views/resources.xml',
+    ],
     'application': False,
     'installable': True,
 }

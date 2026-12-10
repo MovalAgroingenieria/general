@@ -11,8 +11,8 @@ from mock import patch
 from werkzeug.datastructures import FileStorage
 from werkzeug.test import EnvironBuilder
 
-from odoo import SUPERUSER_ID
 from odoo.addons.calendar_attachment_fix.controllers.main import Binary
+from odoo.exceptions import AccessError
 from odoo.tests.common import TransactionCase
 
 
@@ -21,27 +21,25 @@ class TestCalendarAttachmentFix(TransactionCase):
 
     def setUp(self):
         super(TestCalendarAttachmentFix, self).setUp()
-        group_user = self.env.ref('base.group_user')
-        user = self.env['res.users'].search([
-            ('id', '!=', SUPERUSER_ID),
-            ('groups_id', 'in', group_user.id),
-        ], limit=1)
-        if not user:
-            user = self.env['res.users'].with_context(
-                no_reset_password=True,
-            ).create({
-                'name': 'Calendar Test User',
-                'login': 'calendar_attach_test_user',
-                'email': 'calendar_attach_test@example.com',
-                'groups_id': [(6, 0, [group_user.id])],
-            })
-        self.test_user = user
+        self.test_user = self._create_internal_user('calendar_attach_test_user')
 
-    def _create_event(self, recurring=False):
+    def _create_internal_user(self, login):
+        group_user = self.env.ref('base.group_user')
+        return self.env['res.users'].with_context(
+            no_reset_password=True,
+        ).create({
+            'name': login,
+            'login': login,
+            'email': '%s@example.com' % login,
+            'groups_id': [(6, 0, [group_user.id])],
+        })
+
+    def _create_event(self, recurring=False, privacy='public'):
         vals = {
             'name': 'Test Event (rec: %s)' % recurring,
             'start': '2026-12-15 07:00:00',
             'stop': '2026-12-15 08:00:00',
+            'privacy': privacy,
         }
         if recurring:
             vals.update({
@@ -104,6 +102,8 @@ class TestCalendarAttachmentFix(TransactionCase):
         self.assertEqual(attachment.res_id, event.id)
 
     def test_04_create_orm_other_model(self):
+        group_partner_manager = self.env.ref('base.group_partner_manager')
+        self.test_user.write({'groups_id': [(4, group_partner_manager.id)]})
         partner = self.test_user.partner_id
         attachment = self._make_attachment('res.partner', partner.id)
         self.assertEqual(attachment.res_id, partner.id)
@@ -154,3 +154,50 @@ class TestCalendarAttachmentFix(TransactionCase):
         self.assertIn('id', payload)
         attachment = self.env['ir.attachment'].browse(payload['id'])
         self.assertEqual(attachment.res_id, event.id)
+
+    def test_11_list_recurring_attachments_as_internal_user(self):
+        event = self._create_event(recurring=True)
+        first_occurrence = '%s-20261215070000' % event.id
+        second_occurrence = '%s-20261216070000' % event.id
+        attachment = self._make_attachment('calendar.event', first_occurrence)
+        payload = self._upload_attachment('calendar.event', second_occurrence)
+        self.assertIn('id', payload)
+        attachment_model = self.env['ir.attachment'].sudo(self.test_user.id)
+        rows = attachment_model.search_read([
+            ('res_model', '=', 'calendar.event'),
+            ('res_id', '=', second_occurrence),
+            ('type', 'in', ['binary', 'url']),
+        ], ['id'])
+        self.assertItemsEqual(
+            [row['id'] for row in rows], [attachment.id, payload['id']],
+        )
+
+    def test_12_private_recurring_attachment(self):
+        event = self._create_event(recurring=True, privacy='private')
+        occurrence = '%s-20261216070000' % event.id
+        attachment = self._make_attachment('calendar.event', occurrence)
+        self._assert_private_attachment_access(event, occurrence, attachment)
+
+    def test_13_private_single_event_attachment(self):
+        event = self._create_event(privacy='private')
+        attachment = self._make_attachment('calendar.event', event.id)
+        attachment.write({'public': True})
+        self._assert_private_attachment_access(event, event.id, attachment)
+
+    def _assert_private_attachment_access(self, event, occurrence, attachment):
+        outsider = self._create_internal_user('calendar_attach_outsider')
+        domain = [
+            ('res_model', '=', 'calendar.event'),
+            ('res_id', '=', occurrence),
+        ]
+        owner_model = self.env['ir.attachment'].sudo(self.test_user.id)
+        outsider_model = self.env['ir.attachment'].sudo(outsider.id)
+        self.assertIn(attachment.id, owner_model.search(domain).ids)
+        self.assertFalse(outsider_model.search(domain))
+        with self.assertRaises(AccessError):
+            outsider_model.browse(attachment.id).read(['datas'])
+        event.with_context(tracking_disable=True, dont_notify=True).write({
+            'partner_ids': [(4, outsider.partner_id.id)],
+        })
+        self.assertIn(attachment.id, outsider_model.search(domain).ids)
+        self.assertTrue(outsider_model.browse(attachment.id).read(['datas']))
