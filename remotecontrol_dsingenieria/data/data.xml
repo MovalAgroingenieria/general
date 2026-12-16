@@ -1,0 +1,779 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <data noupdate="1">
+    <record id="remotecontrol_dsingenieria" model="remotecontrol">
+      <field name="name">DS Ingeniería</field>
+      <field name="remotecontrol_type">rest</field>
+      <field name="base_url">https://2i.dsingenieriast.com</field>
+      <field name="timeout">180</field>
+      <field name="verify_ssl">True</field>
+      <field name="rate_limit_seconds">35.0</field>
+      <field name="max_retries">2</field>
+      <field name="backoff">2.0</field>
+      <field name="readonly">True</field>
+      <field name="connection_params">
+{
+  "token": "",
+  "timezone": "Europe/Madrid"
+}
+            </field>
+      <field name="remotecontrol_help"><![CDATA[
+<h2>DS Ingeniería - Integración de lecturas (Odoo 10)</h2>
+<p>Conexión REST con autenticación Bearer. Configurar el token en
+<code>connection_params</code> y mantener la verificación SSL activada.</p>
+
+<h3>Procedimientos</h3>
+<ul>
+  <li><strong>Get Recent Readings:</strong> consulta las lecturas recientes de
+  la balsa y de todos los contadores en una sola ejecución. Usa las dos
+  variantes de <code>GET /api/v1/historicos</code>, separadas por al menos
+  35 segundos. Cron cada 30 minutos, inicialmente desactivado.</li>
+  <li><strong>Daily Sync:</strong> recuperación del histórico. Consulta
+  contadores por intervalos de hasta 30 días y el nivel de balsa desde la
+  fecha indicada. Si falla una consulta no se avanza el punto de recuperación.
+  Cron diario desactivado.</li>
+  <li><strong>Get Elements:</strong> ejecución manual, sin cron. Consulta
+  históricos recientes y genera un CSV con los identificadores y variables
+  observados para facilitar la configuración. Los dispositivos sin lecturas
+  no aparecen; no existe un endpoint de catálogo documentado.</li>
+</ul>
+
+<h3>Configuración</h3>
+<p><strong>Parámetros de conexión</strong> (completar el token en Odoo):</p>
+<pre>{"token": "", "timezone": "Europe/Madrid",
+"recent_lookback_days": 2, "recent_hasta_offset_days": 0,
+"elements_lookback_days": 7, "history_chunk_days": 30,
+"request_timeout_seconds": 45, "max_api_rows": 100000}</pre>
+
+<p><strong>Dispositivo de balsa:</strong></p>
+<pre>{"device_type": "reservoir", "dispositivo_id": "ID"}</pre>
+
+<p><strong>Dispositivo contador:</strong></p>
+<pre>{"device_type": "flowmeter", "dispositivo_id": "ID",
+"contador_id_interno": "COUNTER_ID"}</pre>
+
+<p><strong>Sensor de balsa:</strong>
+<code>{"variable":"NivelBalsa"}</code>.</p>
+
+<p><strong>Sensor de contador:</strong>
+<code>{"variable":"valor"}</code>
+o <code>{"variable":"incremento_m3"}</code>.</p>
+
+<h3>Diagnóstico</h3>
+<p>Las ejecuciones normales no generan auditorías JSON. Solo <strong>Test Run</strong>
+devuelve información JSON de diagnóstico en el diccionario de resultados
+(<code>bag</code>); la interfaz puede recortar su visualización.</p>
+
+<p>Antes de activar el cron, comprobar con Postman el formato real de las
+respuestas, los identificadores, las fechas, si <code>hasta</code> incluye
+el último día y los límites efectivos de la API.</p>
+]]></field>
+    </record>
+    <record id="remotecontrol_dsingenieria_action_health" model="remotecontrol.action">
+      <field name="name">DS Ingenieria: Prepare Daily Sync</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="rate_limit_seconds">0.0</field>
+      <field name="max_retries">1</field>
+      <field name="backoff">2.0</field>
+      <field name="readonly">True</field>
+      <field name="code"><![CDATA[# Daily Sync uses the shared import action.
+bag['sync_mode'] = 'history'
+]]></field>
+    </record>
+    <record id="remotecontrol_dsingenieria_action_get_devices" model="remotecontrol.action">
+      <field name="name">DS Ingenieria: Get Elements</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="rate_limit_seconds">0.0</field>
+      <field name="max_retries">1</field>
+      <field name="backoff">1.5</field>
+      <field name="readonly">True</field>
+      <field name="code"><![CDATA[# DS Ingenieria: Get Elements (manual, not an API catalog).
+# The provider only documented /api/v1/historicos, so discover IDs observed
+# in recent rows; devices without readings cannot be inventoried here.
+import base64
+import json
+import logging
+import time
+from datetime import datetime, timedelta
+try:
+    from urllib import urlencode
+except ImportError:
+    from urllib.parse import urlencode
+from xml.sax.saxutils import escape
+
+import pytz
+import requests
+from odoo.tools import ustr
+
+_logger = logging.getLogger('remotecontrol_dsingenieria')
+Remote = self.remote_id
+TEST = bool(env.context.get('remotecontrol_test_run'))
+try:
+    cfg = json.loads(Remote.connection_params or '{}') or {}
+except (ValueError, TypeError):
+    raise ValueError('DS Ingenieria: invalid connection_params JSON')
+if not isinstance(cfg, dict):
+    raise ValueError('DS Ingenieria: connection_params must be a JSON object')
+token = ustr(cfg.get('token') or '').strip()
+if not token:
+    raise ValueError('DS Ingenieria: configure the Bearer token')
+api_base = ustr(Remote.base_url or '').strip().rstrip('/')
+if not api_base.lower().startswith('https://') or not Remote.verify_ssl:
+    raise ValueError('DS Ingenieria: HTTPS and SSL verification are required')
+zone = pytz.timezone(ustr(cfg.get('timezone') or 'Europe/Madrid'))
+
+
+def option(name, default, minimum, maximum):
+    raw = cfg.get(name, default)
+    if isinstance(raw, bool):
+        raise ValueError('Invalid %s' % name)
+    try:
+        val = int(raw)
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError('Invalid %s' % name)
+    if val < minimum or val > maximum:
+        raise ValueError('Invalid %s range' % name)
+    return val
+
+
+LOOKBACK = option('elements_lookback_days', 7, 1, 30)
+MAX_ROWS = option('max_api_rows', 100000, 1, 200000)
+HTTP_TIMEOUT = option('request_timeout_seconds', 45, 5, 120)
+HASTA_OFFSET = option('recent_hasta_offset_days', 0, 0, 1)
+PAUSE = max(35.0, float(Remote.rate_limit_seconds or 0))
+today = datetime.utcnow().replace(tzinfo=pytz.UTC).astimezone(zone).date()
+since = today - timedelta(days=LOOKBACK)
+end = today + timedelta(days=HASTA_OFFSET)
+params = env['ir.config_parameter'].sudo()
+
+
+def api_request(kind):
+    query = ([('tipo', 'variables'), ('variable', 'NivelBalsa'),
+              ('desde', since.strftime('%Y-%m-%d'))] if kind == 'reservoir'
+             else [('desde', since.strftime('%Y-%m-%d')),
+                   ('hasta', end.strftime('%Y-%m-%d'))])
+    url = '%s/api/v1/historicos?%s' % (
+        api_base, urlencode(query))
+    key = 'remotecontrol_dsingenieria.%s.last_request' % Remote.id
+    try:
+        previous = float(params.get_param(key) or 0)
+    except (ValueError, TypeError):
+        previous = 0
+    wait_seconds = PAUSE - (time.time() - previous)
+    if wait_seconds > 0:
+        time.sleep(wait_seconds)
+    params.set_param(key, repr(time.time()))
+    try:
+        response = requests.get(
+            url, headers={'Authorization': 'Bearer %s' % token,
+                          'Accept': 'application/json'},
+            timeout=HTTP_TIMEOUT, verify=True)
+    except requests.RequestException:
+        return None, 'network_error'
+    if response.status_code >= 400:
+        return None, 'HTTP_%s' % response.status_code
+    try:
+        rows = response.json()
+        if isinstance(rows, dict):
+            if rows.get('success') is False or rows.get('ok') is False:
+                raise ValueError('API returned failure')
+            rows = rows.get('data')
+        if not isinstance(rows, list) or len(rows) > MAX_ROWS:
+            raise ValueError('invalid rows')
+    except (ValueError, TypeError):
+        return None, 'invalid_json_or_too_many_rows'
+    return rows, None
+
+
+# Exclusive lock shared with Get Recent and Daily Sync.
+env.cr.execute('SELECT pg_try_advisory_xact_lock(%s, %s)',
+               (20161216, int(Remote.id)))
+if not env.cr.fetchone()[0]:
+    raise ValueError('DS Ingenieria: another synchronization is running')
+elements = {}
+errors = []
+api_calls = 0
+for kind in ('reservoir', 'counter'):
+    rows, error = api_request(kind)
+    api_calls += 1
+    if error:
+        errors.append('%s_%s' % (kind, error))
+        continue
+    for row in rows:
+        if not isinstance(row, dict):
+            errors.append('%s_invalid_row' % kind)
+            continue
+        device = ustr(row.get('dispositivo_id') or '').strip()
+        counter = (ustr(row.get('contador_id_interno') or '').strip()
+                   if kind == 'counter' else '')
+        key = (kind, device, counter)
+        entry = elements.setdefault(key, {
+            'type': kind, 'dispositivo_id': device,
+            'contador_id_interno': counter, 'rows': 0,
+            'fields': set(), 'variables': set()})
+        entry['rows'] += 1
+        entry['fields'].update(ustr(k)[:80] for k in row.keys())
+        if kind == 'reservoir':
+            if 'valor' in row:
+                entry['variables'].add('NivelBalsa')
+        else:
+            for variable in ('valor', 'incremento_m3'):
+                if variable in row:
+                    entry['variables'].add(variable)
+        if kind == 'counter' and not counter and 'counter_missing_id' not in errors:
+            errors.append('counter_missing_id')
+
+
+# Compare observed elements against Odoo configuration, without creating any.
+known = []
+sensor_domain = [('device_id.remotecontrol_id', '=', Remote.id),
+                 ('remotecontrol_params', '!=', False)]
+for sensor in env['mdm.measurement.device.sensor'].search(sensor_domain):
+    try:
+        scfg = json.loads(sensor.remotecontrol_params or '{}') or {}
+        dcfg = json.loads(sensor.device_id.remotecontrol_params or '{}') or {}
+        if not isinstance(scfg, dict) or not isinstance(dcfg, dict):
+            continue
+    except (ValueError, TypeError):
+        continue
+    known.append({
+        'id': sensor.id,
+        'device': ustr(scfg.get('dispositivo_id') or
+                       dcfg.get('dispositivo_id') or '').strip(),
+        'counter': ustr(scfg.get('contador_id_interno') or
+                        dcfg.get('contador_id_interno') or '').strip(),
+        'variable': ustr(scfg.get('variable') or '').strip(),
+    })
+
+
+def csv_cell(value):
+    txt = ustr(value).replace('\r', ' ').replace('\n', ' ')
+    if txt and txt[0] in ('=', '+', '-', '@'):
+        txt = u"'" + txt
+    return u'"%s"' % txt.replace('"', '""')
+
+
+columns = ('type', 'dispositivo_id', 'contador_id_interno', 'variables',
+           'fields', 'rows', 'device_remotecontrol_params',
+           'sensor_remotecontrol_params', 'sensor_ids_in_odoo')
+items = []
+for key in sorted(elements):
+    entry = elements[key]
+    variable_list = sorted(entry['variables'])
+    device_cfg = {'device_type': ('reservoir' if entry['type'] == 'reservoir'
+                                  else 'flowmeter')}
+    if entry['dispositivo_id']:
+        device_cfg['dispositivo_id'] = entry['dispositivo_id']
+    if entry['contador_id_interno']:
+        device_cfg['contador_id_interno'] = entry['contador_id_interno']
+    ids = sorted(set(k['id'] for k in known
+                     if k['counter'] == entry['contador_id_interno']
+                     and (not k['device'] or
+                          k['device'] == entry['dispositivo_id'])
+                     and k['variable'] in variable_list))
+    items.append({
+        'type': entry['type'], 'dispositivo_id': entry['dispositivo_id'],
+        'contador_id_interno': entry['contador_id_interno'],
+        'variables': ', '.join(variable_list),
+        'fields': ', '.join(sorted(entry['fields'])),
+        'rows': entry['rows'],
+        'device_remotecontrol_params': (json.dumps(device_cfg,
+            ensure_ascii=False, sort_keys=True) if
+            entry['type'] == 'reservoir' or entry['contador_id_interno']
+            else 'MISSING contador_id_interno'),
+        'sensor_remotecontrol_params': ', '.join(
+            json.dumps({'variable': var}, ensure_ascii=False)
+            for var in variable_list),
+        'sensor_ids_in_odoo': ','.join(str(x) for x in ids) or 'PENDIENTE'
+    })
+
+bag['elements_found'] = len(items)
+bag['api_calls'] = api_calls
+bag['errors'] = len(errors)
+if TEST:
+    bag['test_audit_json'] = json.dumps({
+        'mode': 'elements', 'api_calls': api_calls, 'count': len(items),
+        'errors': errors[:8], 'sample': [{
+            'device': x['dispositivo_id'], 'counter': x['contador_id_interno'],
+            'variables': x['variables']} for x in items[:4]]},
+        ensure_ascii=True, sort_keys=True)
+else:
+    rows_csv = [u';'.join(columns)]
+    for item in items:
+        rows_csv.append(u';'.join(csv_cell(item.get(col, ''))
+                                  for col in columns))
+    csv_text = u'\n'.join(rows_csv) + u'\n'
+    filename = 'dsingenieria_elements_%s.csv' % (
+        datetime.utcnow().strftime('%Y%m%d_%H%M%S'))
+    att = env['ir.attachment'].create({
+        'name': filename, 'datas_fname': filename,
+        'datas': base64.b64encode(csv_text.encode('utf-8-sig')),
+        'mimetype': 'text/csv', 'res_model': 'remotecontrol',
+        'res_id': Remote.id,
+    })
+    comment = (u'<p>DS Ingenieria - Get Elements: %s elementos observados '
+               u'en lecturas desde %s; %s consultas.</p>' % (
+                   len(items), since.strftime('%Y-%m-%d'), api_calls))
+    comment += (u'<p>Se adjunta CSV con los IDs, variables y ejemplos de '
+                u'configuracion. No es un censo: los dispositivos sin '
+                u'lecturas no aparecen.</p>')
+    if errors:
+        comment += u'<p>Incidencias: %s</p>' % escape(
+            u', '.join(ustr(s) for s in errors[:20]))
+    if items:
+        comment += u'<p>Primeros elementos: %s</p>' % escape(
+            u', '.join(ustr(x['dispositivo_id']) + u'/' +
+                       ustr(x['contador_id_interno']) for x in items[:10]))
+    Remote.message_post(body=comment, attachment_ids=[att.id])
+    _logger.info('DS Ingenieria Get Elements: %s elements, %s errors',
+                 len(items), len(errors))
+]]></field>
+    </record>
+    <record id="remotecontrol_dsingenieria_action_get_readings" model="remotecontrol.action">
+      <field name="name">DS Ingenieria: Import Readings</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="rate_limit_seconds">0.0</field>
+      <field name="max_retries">2</field>
+      <field name="backoff">2.0</field>
+      <field name="readonly">True</field>
+      <field name="code"><![CDATA[# DS Ingenieria: shared importer for Get Recent Readings / Daily Sync.
+# Executed by base_remotecontrol; no custom Odoo model or method is needed.
+import json
+import logging
+import math
+import time
+from datetime import datetime, timedelta
+try:
+    from urllib import urlencode
+except ImportError:
+    from urllib.parse import urlencode
+
+import pytz
+import requests
+from dateutil import parser as date_parser
+from odoo.tools import ustr
+
+_logger = logging.getLogger('remotecontrol_dsingenieria')
+Remote = self.remote_id
+MODE = bag.get('sync_mode') or 'recent'
+TEST = bool(env.context.get('remotecontrol_test_run'))
+if MODE not in ('recent', 'history'):
+    raise ValueError('DS Ingenieria: invalid synchronization mode')
+
+try:
+    cfg = json.loads(Remote.connection_params or '{}') or {}
+except (ValueError, TypeError):
+    raise ValueError('DS Ingenieria: invalid connection_params JSON')
+if not isinstance(cfg, dict):
+    raise ValueError('DS Ingenieria: connection_params must be a JSON object')
+token = ustr(cfg.get('token') or '').strip()
+if not token:
+    raise ValueError('DS Ingenieria: configure the Bearer token')
+api_base = ustr(Remote.base_url or '').strip().rstrip('/')
+if not api_base.lower().startswith('https://') or not Remote.verify_ssl:
+    raise ValueError('DS Ingenieria: HTTPS and SSL verification are required')
+tz_name = ustr(cfg.get('timezone') or 'Europe/Madrid')
+zone = pytz.timezone(tz_name)
+
+
+def option(name, default, minimum, maximum):
+    raw = cfg.get(name, default)
+    if isinstance(raw, bool):
+        raise ValueError('DS Ingenieria: invalid %s' % name)
+    try:
+        value = int(raw)
+    except (ValueError, TypeError, OverflowError):
+        raise ValueError('DS Ingenieria: invalid %s' % name)
+    if value < minimum or value > maximum:
+        raise ValueError('DS Ingenieria: %s outside allowed range' % name)
+    return value
+
+
+LOOKBACK = option('recent_lookback_days', 2, 1, 7)
+HASTA_OFFSET = option('recent_hasta_offset_days', 0, 0, 1)
+HISTORY_CHUNK = option('history_chunk_days', 30, 1, 30)
+MAX_ROWS = option('max_api_rows', 100000, 1, 200000)
+HTTP_TIMEOUT = option('request_timeout_seconds', 45, 5, 120)
+PAUSE = max(35.0, float(Remote.rate_limit_seconds or 0))
+today = datetime.utcnow().replace(tzinfo=pytz.UTC).astimezone(zone).date()
+params = env['ir.config_parameter'].sudo()
+summary = {'mode': MODE, 'api_calls': 0, 'created': 0, 'updated': 0,
+           'unchanged': 0, 'errors': 0, 'invalid': 0, 'sensors': 0,
+           'unmapped': 0, 'issues': []}
+traces = []
+
+
+def issue(message):
+    summary['errors'] += 1
+    if len(summary['issues']) < 40:
+        summary['issues'].append(message)
+
+
+def parse_date(raw):
+    return datetime.strptime(ustr(raw)[:10], '%Y-%m-%d').date()
+
+
+def to_utc(raw):
+    stamp = date_parser.parse(ustr(raw))
+    if stamp.tzinfo is None:
+        stamp = zone.localize(stamp, is_dst=None)
+    return stamp.astimezone(pytz.UTC)
+
+
+# Build the sensor plan without putting credentials into the shared bag.
+domain = [('remotecontrol_params', '!=', False),
+          ('device_id.remotecontrol_id', '=', Remote.id)]
+if selected_device_ids:
+    domain.append(('device_id', 'in', selected_device_ids))
+sensors = env['mdm.measurement.device.sensor'].search(domain)
+plans = {'reservoir': [], 'counter': []}
+for sensor in sensors:
+    try:
+        scfg = json.loads(sensor.remotecontrol_params or '{}') or {}
+        dcfg = json.loads(sensor.device_id.remotecontrol_params or '{}') or {}
+        if not isinstance(scfg, dict) or not isinstance(dcfg, dict):
+            raise ValueError('JSON is not an object')
+        variable = ustr(scfg.get('variable') or '').strip()
+        dtype = ustr(scfg.get('device_type') or
+                     dcfg.get('device_type') or '').strip()
+        device_code = ustr(scfg.get('dispositivo_id') or
+                           dcfg.get('dispositivo_id') or '').strip()
+        counter_code = ustr(scfg.get('contador_id_interno') or
+                            dcfg.get('contador_id_interno') or '').strip()
+        start_raw = scfg.get('start_date') or dcfg.get('start_date')
+        start = (parse_date(start_raw) if start_raw
+                 else today.replace(month=1, day=1))
+        if start > today:
+            raise ValueError('future start_date')
+        kind = ('reservoir' if dtype == 'reservoir' or
+                variable == 'NivelBalsa' else 'counter')
+        if kind == 'reservoir' and variable != 'NivelBalsa':
+            raise ValueError('invalid reservoir variable')
+        if kind == 'counter' and (not counter_code or variable not in
+                                   ('valor', 'incremento_m3')):
+            raise ValueError('counter needs id and valor/incremento_m3')
+        plans[kind].append({
+            'sensor_id': sensor.id, 'device_id': sensor.device_id.id,
+            'variable': variable, 'dispositivo_id': device_code,
+            'contador_id_interno': counter_code, 'start_date': start})
+    except Exception:
+        issue('sensor_%s_invalid_configuration' % sensor.id)
+summary['sensors'] = sum(len(p) for p in plans.values())
+
+
+def api_request(kind, start, end):
+    query = ([('tipo', 'variables'), ('variable', 'NivelBalsa'),
+              ('desde', start.strftime('%Y-%m-%d'))] if kind == 'reservoir'
+             else [('desde', start.strftime('%Y-%m-%d')),
+                   ('hasta', end.strftime('%Y-%m-%d'))])
+    url = '%s/api/v1/historicos?%s' % (api_base, urlencode(query))
+    # Persist a quota marker for manual runs and both procedures in this DB.
+    # An explicit Test Run rolls this marker back, so avoid repeated tests.
+    key = 'remotecontrol_dsingenieria.%s.last_request' % Remote.id
+    try:
+        previous = float(params.get_param(key) or 0)
+    except (ValueError, TypeError):
+        previous = 0
+    wait_seconds = PAUSE - (time.time() - previous)
+    if wait_seconds > 0:
+        time.sleep(wait_seconds)
+    sent = time.time()
+    summary['api_calls'] += 1
+    params.set_param(key, repr(sent))
+    try:
+        response = requests.get(
+            url, headers={'Authorization': 'Bearer %s' % token,
+                          'Accept': 'application/json'},
+            timeout=HTTP_TIMEOUT, verify=True)
+    except requests.RequestException:
+        return None, 'network_error'
+    if response.status_code >= 400:
+        return None, 'HTTP_%s' % response.status_code
+    try:
+        raw = response.json()
+        if isinstance(raw, dict):
+            if raw.get('success') is False or raw.get('ok') is False:
+                raise ValueError('provider failure')
+            raw = raw.get('data')
+        if not isinstance(raw, list):
+            raise ValueError('unknown response format')
+        if len(raw) > MAX_ROWS:
+            return None, 'too_many_rows'
+    except (ValueError, TypeError):
+        return None, 'unexpected_json'
+    return raw, None
+
+
+def save_sensor(plan, values):
+    Reading = env['mdm.measurement.device.sensor.reading'].with_context(
+        active_test=False)
+    ordered = sorted(values)
+    for pos in range(0, len(ordered), 250):
+        stamps = ordered[pos:pos + 250]
+        counts = {'created': 0, 'updated': 0, 'unchanged': 0}
+        try:
+            with env.cr.savepoint():
+                existing = Reading.search([
+                    ('sensor_id', '=', plan['sensor_id']),
+                    ('measurement_time', 'in', stamps)])
+                by_stamp = {}
+                for rec in existing:
+                    key = ustr(rec.measurement_time)[:19]
+                    if key in by_stamp:
+                        raise ValueError('duplicate Odoo timestamp')
+                    by_stamp[key] = rec
+                for stamp in stamps:
+                    val = values[stamp]
+                    rec = by_stamp.get(stamp)
+                    if rec:
+                        previous = (rec.raw_value if
+                                    rec.measurement_transformation_type
+                                    else rec.value)
+                        try:
+                            same = abs(float(previous) - val) < 0.0000001
+                        except (TypeError, ValueError):
+                            same = False
+                        if same:
+                            counts['unchanged'] += 1
+                        else:
+                            rec.write({'value': val,
+                                       'remotecontrol_origin_id': Remote.id,
+                                       'device_id': plan['device_id']})
+                            counts['updated'] += 1
+                    else:
+                        Reading.create({
+                            'sensor_id': plan['sensor_id'],
+                            'device_id': plan['device_id'],
+                            'measurement_time': stamp, 'value': val,
+                            'remotecontrol_origin_id': Remote.id})
+                        counts['created'] += 1
+        except Exception:
+            issue('sensor_%s_database_error' % plan['sensor_id'])
+            return False
+        for key in counts:
+            summary[key] += counts[key]
+    return True
+
+
+# A transaction-scoped lock protects this remote from overlapping cron runs.
+env.cr.execute('SELECT pg_try_advisory_xact_lock(%s, %s)',
+               (20161216, int(Remote.id)))
+if not env.cr.fetchone()[0]:
+    issue('another_sync_is_running')
+else:
+    for kind in ('reservoir', 'counter'):
+        group = plans[kind]
+        if not group:
+            continue
+        start = today - timedelta(days=LOOKBACK)
+        end = today + timedelta(days=HASTA_OFFSET)
+        if MODE == 'history':
+            start = min(p['start_date'] for p in group)
+            if not selected_device_ids:
+                cursor_key = ('remotecontrol_dsingenieria.%s.history_next_%s'
+                              % (Remote.id, kind))
+                cursor = params.get_param(cursor_key)
+                if cursor:
+                    try:
+                        start = max(start, parse_date(cursor))
+                    except ValueError:
+                        issue('%s_invalid_history_cursor' % kind)
+            end = (today if kind == 'reservoir'
+                   else min(start + timedelta(days=HISTORY_CHUNK - 1), today))
+        if start > today:
+            continue
+        rows, error = api_request(kind, start, end)
+        trace = {'kind': kind, 'from': start.strftime('%Y-%m-%d'),
+                 'to': end.strftime('%Y-%m-%d'),
+                 'rows': len(rows) if rows is not None else 0,
+                 'status': error or 'ok'}
+        traces.append(trace)
+        if error:
+            issue('%s_%s' % (kind, error))
+            continue
+        mapped = dict((p['sensor_id'], {}) for p in group)
+        conflicts = dict((p['sensor_id'], set()) for p in group)
+        kind_ok = bool(rows)
+        valid_matched = 0
+        # No device filter at the API; match only configured source IDs.
+        observed_reservoir_ids = set(
+            ustr(r.get('dispositivo_id') or '').strip() for r in rows
+            if kind == 'reservoir' and isinstance(r, dict))
+        for row in rows:
+            if not isinstance(row, dict):
+                summary['invalid'] += 1
+                kind_ok = False
+                continue
+            device = ustr(row.get('dispositivo_id') or '').strip()
+            counter = ustr(row.get('contador_id_interno') or '').strip()
+            matched = []
+            for plan in group:
+                if plan['dispositivo_id']:
+                    if plan['dispositivo_id'] != device:
+                        continue
+                elif kind == 'reservoir' and (
+                        len(group) > 1 or len(observed_reservoir_ids) > 1):
+                    continue
+                if kind == 'counter' and plan['contador_id_interno'] != counter:
+                    continue
+                matched.append(plan)
+            if not matched:
+                summary['unmapped'] += 1
+                continue
+            try:
+                stamp = to_utc(row['fecha'])
+                day = stamp.astimezone(zone).date()
+                if day < start or day > min(today, end):
+                    continue
+                stamp_text = stamp.strftime('%Y-%m-%d %H:%M:%S')
+            except Exception:
+                summary['invalid'] += 1
+                kind_ok = False
+                continue
+            for plan in matched:
+                if day < plan['start_date']:
+                    continue
+                raw = row.get('valor' if kind == 'reservoir'
+                              else plan['variable'])
+                try:
+                    if raw is None or isinstance(raw, bool):
+                        raise ValueError('missing reading')
+                    value = float(raw)
+                    if math.isnan(value) or math.isinf(value):
+                        raise ValueError('nonfinite reading')
+                except (ValueError, TypeError, OverflowError):
+                    summary['invalid'] += 1
+                    kind_ok = False
+                    continue
+                sensor_values = mapped[plan['sensor_id']]
+                if stamp_text in conflicts[plan['sensor_id']]:
+                    continue
+                if (stamp_text in sensor_values and
+                        sensor_values[stamp_text] != value):
+                    del sensor_values[stamp_text]
+                    conflicts[plan['sensor_id']].add(stamp_text)
+                    issue('sensor_%s_conflicting_api_rows' % plan['sensor_id'])
+                    kind_ok = False
+                    continue
+                sensor_values[stamp_text] = value
+                valid_matched += 1
+        if rows and not valid_matched:
+            issue('%s_no_mapped_readings' % kind)
+            kind_ok = False
+        if not rows:
+            issue('%s_no_data_history_not_advanced' % kind)
+        if not kind_ok and rows:
+            issue('%s_invalid_or_unprocessed_rows' % kind)
+        for plan in group:
+            if not save_sensor(plan, mapped[plan['sensor_id']]):
+                kind_ok = False
+        if MODE == 'history' and kind_ok and not summary['errors'] and not selected_device_ids:
+            # Keep one day of overlap until the provider confirms 'hasta'.
+            next_date = (max(start, today - timedelta(days=LOOKBACK))
+                         if kind == 'reservoir' else end)
+            params.set_param(cursor_key, next_date.strftime('%Y-%m-%d'))
+
+summary['finished_utc'] = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
+bag['sync_status'] = ('ERRORS' if summary['errors'] else 'OK')
+bag['created'] = summary['created']
+bag['updated'] = summary['updated']
+bag['errors'] = summary['errors']
+# Only an explicit Test Run exposes a JSON audit; never persist it regularly.
+if TEST:
+    bag['test_audit_json'] = json.dumps({
+        'mode': MODE, 'calls': summary['api_calls'],
+        'created': summary['created'], 'updated': summary['updated'],
+        'errors': summary['errors'], 'requests': traces}, sort_keys=True)
+else:
+    prefix = 'remotecontrol_dsingenieria.%s.last_%s_' % (Remote.id, MODE)
+    params.set_param(prefix + 'at_utc', summary['finished_utc'])
+    params.set_param(prefix + 'status', bag['sync_status'])
+    params.set_param(prefix + 'errors', str(summary['errors']))
+    log = _logger.warning if summary['errors'] else _logger.info
+    log('DS Ingenieria %s: %s calls=%s created=%s updated=%s '
+                    'unchanged=%s errors=%s issues=%s',
+                    MODE, bag['sync_status'], summary['api_calls'],
+                    summary['created'], summary['updated'],
+                    summary['unchanged'], summary['errors'], summary['issues'])
+]]></field>
+    </record>
+    <record id="remotecontrol_dsingenieria_procedure_readings" model="remotecontrol.procedure">
+      <field name="name">DS Ingenieria: Daily Sync</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="readonly">True</field>
+      <field name="procedure_for_readings" eval="False"/>
+    </record>
+    <record id="remotecontrol_dsingenieria_step_readings_30_import" model="remotecontrol.step">
+      <field name="name">Import history</field>
+      <field name="procedure_id" ref="remotecontrol_dsingenieria_procedure_readings"/>
+      <field name="action_id" ref="remotecontrol_dsingenieria_action_get_readings"/>
+      <field name="sequence">20</field>
+    </record>
+    <record id="ir_cron_remotecontrol_dsingenieria" model="ir.cron">
+      <field name="name">DS Ingenieria: Daily Sync</field>
+      <field name="interval_number">1</field>
+      <field name="interval_type">days</field>
+      <field name="numbercall">-1</field>
+      <field name="doall" eval="False"/>
+      <field name="model">remotecontrol.procedure</field>
+      <field name="function">run</field>
+      <field name="args" eval="[ref('remotecontrol_dsingenieria_procedure_readings')]"/>
+      <field name="daylight_saving_time_resistant" eval="True"/>
+      <field name="active" eval="False"/>
+    </record>
+    <record id="remotecontrol_dsingenieria_action_recent_reservoir" model="remotecontrol.action">
+      <field name="name">DS Ingenieria: Prepare Get Recent Readings</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="rate_limit_seconds">0.0</field>
+      <field name="max_retries">1</field>
+      <field name="backoff">2.0</field>
+      <field name="readonly">True</field>
+      <field name="code"><![CDATA[# Recent readings use the same importer as Daily Sync.
+bag['sync_mode'] = 'recent'
+]]></field>
+    </record>
+    <record id="remotecontrol_dsingenieria_procedure_recent_reservoir" model="remotecontrol.procedure">
+      <field name="name">DS Ingenieria: Get Recent Readings</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="readonly">True</field>
+      <field name="procedure_for_readings" eval="False"/>
+    </record>
+    <record id="remotecontrol_dsingenieria_step_recent_reservoir" model="remotecontrol.step">
+      <field name="name">Prepare recent sync</field>
+      <field name="procedure_id" ref="remotecontrol_dsingenieria_procedure_recent_reservoir"/>
+      <field name="action_id" ref="remotecontrol_dsingenieria_action_recent_reservoir"/>
+      <field name="sequence">10</field>
+    </record>
+    <record id="ir_cron_remotecontrol_dsingenieria_recent_reservoir" model="ir.cron">
+      <field name="name">DS Ingenieria: Get Recent Readings</field>
+      <field name="model">remotecontrol.procedure</field>
+      <field name="function">run</field>
+      <field name="args" eval="[ref('remotecontrol_dsingenieria_procedure_recent_reservoir')]"/>
+      <field name="interval_number">30</field>
+      <field name="interval_type">minutes</field>
+      <field name="numbercall">-1</field>
+      <field name="doall" eval="False"/>
+      <field name="daylight_saving_time_resistant" eval="True"/>
+      <field name="active" eval="False"/>
+      <field name="nextcall" eval="(datetime.utcnow() + timedelta(minutes=5)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+    <record id="remotecontrol_dsingenieria_procedure_get_elements" model="remotecontrol.procedure">
+      <field name="name">DS Ingenieria: Get Elements</field>
+      <field name="remote_id" ref="remotecontrol_dsingenieria"/>
+      <field name="active">True</field>
+      <field name="readonly">True</field>
+    </record>
+    <record id="remotecontrol_dsingenieria_step_get_elements" model="remotecontrol.step">
+      <field name="name">Discover observed elements</field>
+      <field name="procedure_id" ref="remotecontrol_dsingenieria_procedure_get_elements"/>
+      <field name="action_id" ref="remotecontrol_dsingenieria_action_get_devices"/>
+      <field name="sequence">10</field>
+    </record>
+  <record id="remotecontrol_dsingenieria_step_daily_prepare" model="remotecontrol.step"><field name="name">Prepare Daily Sync</field><field name="procedure_id" ref="remotecontrol_dsingenieria_procedure_readings"/><field name="action_id" ref="remotecontrol_dsingenieria_action_health"/><field name="sequence">10</field></record><record id="remotecontrol_dsingenieria_step_recent_import" model="remotecontrol.step"><field name="name">Import recent readings</field><field name="procedure_id" ref="remotecontrol_dsingenieria_procedure_recent_reservoir"/><field name="action_id" ref="remotecontrol_dsingenieria_action_get_readings"/><field name="sequence">20</field></record></data>
+</odoo>
