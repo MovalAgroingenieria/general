@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ext_doc_connection_tree" model="ir.ui.view">
+        <field name="name">external.document.connection tree (moval_external_documents)</field>
+        <field name="model">external.document.connection</field>
+        <field name="arch" type="xml">
+            <tree string="External Document Connections">
+                <field name="name"/>
+                <field name="provider"/>
+                <field name="auth_method"/>
+                <field name="state"/>
+                <field name="last_check_date"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_connection_form" model="ir.ui.view">
+        <field name="name">external.document.connection form (moval_external_documents)</field>
+        <field name="model">external.document.connection</field>
+        <field name="arch" type="xml">
+            <form string="External Document Connection">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight" attrs="{'invisible': [('state', '=', 'confirmed')]}"/>
+                    <button name="action_reset_token" string="Reset Token" type="object" attrs="{'invisible': [('state', '=', 'draft')]}"/>
+                    <button name="action_disable" string="Disable" type="object" attrs="{'invisible': [('state', 'in', ['draft', 'disabled'])]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,error"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_confirm" type="object" class="oe_stat_button" icon="fa-check" string="Confirm" attrs="{'invisible': [('state', '=', 'confirmed')]}"/>
+                    </div>
+                    <group>
+                        <field name="name"/>
+                        <field name="provider"/>
+                        <field name="auth_method"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                    <group string="Authentication" groups="moval_external_documents.group_ext_doc_manager">
+                        <field name="shared_link" attrs="{'invisible': [('auth_method', '!=', 'badger')], 'required': [('auth_method', '=', 'badger')]}"/>
+                        <field name="badger_app_id" attrs="{'invisible': [('auth_method', '!=', 'badger')]}"/>
+                        <field name="client_id" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                        <field name="client_secret" password="True" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                        <field name="tenant_id" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                    </group>
+                    <group string="Microsoft Graph / Drive Target">
+                        <field name="drive_id"/>
+                        <field name="root_folder_id"/>
+                    </group>
+                    <group string="Token Information" groups="moval_external_documents.group_ext_doc_manager">
+                        <field name="access_token" password="True" widget="text" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                        <field name="refresh_token" password="True" widget="text" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                        <field name="token_expires_at" attrs="{'invisible': [('auth_method', '=', 'badger')]}"/>
+                        <field name="badger_token" password="True" widget="text" attrs="{'invisible': [('auth_method', '!=', 'badger')]}"/>
+                        <field name="badger_token_expires_at" attrs="{'invisible': [('auth_method', '!=', 'badger')]}"/>
+                        <field name="last_check_date"/>
+                        <field name="last_error" attrs="{'invisible': [('last_error', '=', False)]}"/>
+                    </group>
+                    <group string="Folder Discovery" groups="moval_external_documents.group_ext_doc_manager">
+                        <field name="discovery_state"/>
+                        <field name="discovery_folder_count"/>
+                        <field name="discovery_last_date"/>
+                        <button name="action_reset_discovery" string="Reset Discovery" type="object" class="btn-sm btn-default" attrs="{'invisible': [('discovery_state', '=', 'idle')]}"/>
+                    </group>
+                    <field name="note" placeholder="Internal notes..."/>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" widget="mail_followers"/>
+                    <field name="message_ids" widget="mail_thread"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_connection_search" model="ir.ui.view">
+        <field name="name">external.document.connection search (moval_external_documents)</field>
+        <field name="model">external.document.connection</field>
+        <field name="arch" type="xml">
+            <search string="External Document Connections">
+                <field name="name"/>
+                <field name="provider"/>
+                <field name="auth_method"/>
+                <filter name="filter_confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="filter_error" string="Error" domain="[('state', '=', 'error')]"/>
+                <separator/>
+                <filter name="filter_oauth" string="OAuth 2.0" domain="[('auth_method', '=', 'oauth')]"/>
+                <filter name="filter_badger" string="Badger / Shared Link" domain="[('auth_method', '=', 'badger')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_provider" string="Provider" context="{'group_by': 'provider'}"/>
+                    <filter name="group_by_auth_method" string="Authentication Method" context="{'group_by': 'auth_method'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ext_doc_connection" model="ir.actions.act_window">
+        <field name="name">External Document Connections</field>
+        <field name="res_model">external.document.connection</field>
+        <field name="view_type">form</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_ext_doc_connection_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smile_face">
+                Create your first external document connection.
+            </p>
+            <p>
+                Configure the connection to your external document provider
+                (e.g., Microsoft Graph / OneDrive).
+            </p>
+        </field>
+    </record>
+</odoo>

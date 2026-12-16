@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ext_doc_folder_tree" model="ir.ui.view">
+        <field name="name">external.document.folder tree (moval_external_documents)</field>
+        <field name="model">external.document.folder</field>
+        <field name="arch" type="xml">
+            <tree string="External Document Folders" default_order="res_name, origin_code">
+                <field name="res_name"/>
+                <field name="res_record_state" decoration-success="res_active" decoration-danger="not res_active"/>
+                <field name="res_active" invisible="1"/>
+                <field name="origin_code"/>
+                <field name="connection_id"/>
+                <field name="res_model"/>
+                <field name="res_id"/>
+                <field name="folder_count"/>
+                <field name="file_count"/>
+                <field name="state"/>
+                <field name="last_check_date"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_folder_form" model="ir.ui.view">
+        <field name="name">external.document.folder form (moval_external_documents)</field>
+        <field name="model">external.document.folder</field>
+        <field name="arch" type="xml">
+            <form string="External Document Folder">
+                <header>
+                    <button name="action_refresh" string="Refresh" type="object" class="oe_highlight" groups="moval_external_documents.group_ext_doc_manager"/>
+                    <button name="action_sync_folder" string="Sync All" type="object" groups="moval_external_documents.group_ext_doc_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="active,missing,error"/>
+                </header>
+                <sheet>
+                    <field name="effective_web_url" invisible="1"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_web" type="object" class="oe_stat_button" icon="fa-external-link" string="Open in Browser" attrs="{'invisible': [('effective_web_url', '=', False)]}"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="origin_code"/>
+                        </h1>
+                    </div>
+                    <notebook>
+                        <page name="ext_doc_explorer" string="Document Explorer">
+                            <field name="ext_doc_explorer_html" widget="html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page name="ext_doc_technical" string="Technical Details" groups="moval_external_documents.group_ext_doc_manager">
+                            <group string="Folder Metadata">
+                                <field name="name"/>
+                                <field name="connection_id"/>
+                                <field name="external_drive_id"/>
+                                <field name="external_item_id"/>
+                                <field name="parent_folder_id"/>
+                                <field name="browse_path"/>
+                                <field name="folder_link_html" widget="html"/>
+                            </group>
+                            <group string="Linked Record">
+                                <field name="res_model"/>
+                                <field name="res_id"/>
+                                <field name="res_name"/>
+                                <field name="partner_id" attrs="{'invisible': [('res_model', '!=', 'res.partner')]}"/>
+                            </group>
+                            <group string="Statistics">
+                                <field name="folder_count"/>
+                                <field name="file_count"/>
+                                <field name="total_file_size"/>
+                                <field name="last_check_date"/>
+                            </group>
+                            <group string="External Files in This Folder">
+                                <field name="file_ids" nolabel="1" readonly="1">
+                                    <tree string="Files" create="0" edit="0">
+                                        <field name="name"/>
+                                        <field name="external_item_id"/>
+                                        <field name="file_size"/>
+                                        <field name="mimetype"/>
+                                        <field name="file_link_html" widget="html"/>
+                                        <field name="external_modified_date"/>
+                                        <field name="state"/>
+                                        <button name="action_open_preview" type="object" icon="fa-external-link" title="Open in Browser"/>
+                                    </tree>
+                                </field>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" widget="mail_followers"/>
+                    <field name="message_ids" widget="mail_thread"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_folder_search" model="ir.ui.view">
+        <field name="name">external.document.folder search (moval_external_documents)</field>
+        <field name="model">external.document.folder</field>
+        <field name="arch" type="xml">
+            <search string="External Document Folders">
+                <field name="origin_code"/>
+                <field name="res_name"/>
+                <filter name="filter_active" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="filter_missing" string="Missing" domain="[('state', '=', 'missing')]"/>
+                <filter name="filter_error" string="Error" domain="[('state', '=', 'error')]"/>
+                <separator/>
+                <filter name="filter_res_active" string="Active Records" domain="[('res_active', '=', True)]"/>
+                <filter name="filter_res_archived" string="Archived Records" domain="[('res_active', '=', False)]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_res_name" string="Linked Record" context="{'group_by': 'res_name'}"/>
+                    <filter name="group_by_partner" string="Partner" context="{'group_by': 'partner_id'}" domain="[('res_model', '=', 'res.partner')]"/>
+                    <filter name="group_by_connection" string="Connection" context="{'group_by': 'connection_id'}"/>
+                    <filter name="group_by_model" string="Model" context="{'group_by': 'res_model'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ext_doc_folder" model="ir.actions.act_window">
+        <field name="name">External Document Folders</field>
+        <field name="res_model">external.document.folder</field>
+        <field name="view_type">form</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_ext_doc_folder_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smile_face">
+                No external document folders found.
+            </p>
+            <p>
+                Folders will be created automatically when syncing from
+                the external provider, or manually linked to partners.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_sync_selected_folders" model="ir.actions.server">
+        <field name="name">Sync Selected Folders</field>
+        <field name="model_id" ref="model_external_document_folder"/>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_sync_selected()
+        </field>
+    </record>
+
+    <record id="action_sync_selected_folders_binding" model="ir.values">
+        <field name="name">Sync Selected Folders</field>
+        <field name="key">action</field>
+        <field name="key2">client_action_multi</field>
+        <field name="model">external.document.folder</field>
+        <field name="value" eval="'ir.actions.server,' + str(ref('action_sync_selected_folders'))"/>
+    </record>
+</odoo>

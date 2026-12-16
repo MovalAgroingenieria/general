@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ext_doc_file_tree" model="ir.ui.view">
+        <field name="name">external.document.file tree (moval_external_documents)</field>
+        <field name="model">external.document.file</field>
+        <field name="arch" type="xml">
+            <tree string="External Document Files" create="0" edit="0">
+                <field name="name"/>
+                <field name="folder_id"/>
+                <field name="external_item_id"/>
+                <field name="file_size"/>
+                <field name="mimetype"/>
+                <field name="file_link_html" widget="html"/>
+                <field name="external_modified_date"/>
+                <field name="state"/>
+                <button name="action_open_preview" type="object" icon="fa-external-link" title="Open in Browser"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_file_form" model="ir.ui.view">
+        <field name="name">external.document.file form (moval_external_documents)</field>
+        <field name="model">external.document.file</field>
+        <field name="arch" type="xml">
+            <form string="External Document File" create="0" edit="0">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_preview" type="object" class="oe_stat_button" icon="fa-external-link" string="Open in Browser"/>
+                    </div>
+                    <group>
+                        <field name="name"/>
+                        <field name="folder_id"/>
+                        <field name="external_item_id"/>
+                    </group>
+                    <group string="File Details">
+                        <field name="file_size"/>
+                        <field name="mimetype"/>
+                        <field name="external_modified_date"/>
+                        <field name="browse_path"/>
+                        <field name="effective_web_url" invisible="1"/>
+                        <field name="file_link_html" widget="html"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_file_search" model="ir.ui.view">
+        <field name="name">external.document.file search (moval_external_documents)</field>
+        <field name="model">external.document.file</field>
+        <field name="arch" type="xml">
+            <search string="External Document Files">
+                <field name="name"/>
+                <field name="folder_id"/>
+                <filter name="filter_available" string="Available" domain="[('state', '=', 'available')]"/>
+                <filter name="filter_missing" string="Missing" domain="[('state', '=', 'missing')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_folder" string="Folder" context="{'group_by': 'folder_id'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ext_doc_file" model="ir.actions.act_window">
+        <field name="name">External Document Files</field>
+        <field name="res_model">external.document.file</field>
+        <field name="view_type">form</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_ext_doc_file_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smile_face">
+                No external document files found.
+            </p>
+            <p>
+                Files will be created automatically when syncing folders
+                from the external provider.
+            </p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="tree_visual_node_template">
+        <details open="open" class="tree-folder-node">
+            <summary class="folder-header">
+                <i class="fa fa-folder-open-o"/>
+                <span t-esc="node['name']"/>
+                <t t-if="node['web_url']">
+                    <a t-att-href="node['web_url']" target="_blank"
+                       class="ext-link" title="Open in OneDrive">
+                        <i class="fa fa-external-link"/>
+                    </a>
+                </t>
+                <span t-att-class="'status-badge status-' + (node['state'] or 'active')"
+                      t-esc="node['state_label']"/>
+                <span class="folder-counts">
+                    <t t-esc="node['file_count']"/> <span>files</span>
+                    <t t-if="node['folder_count']">
+                        · <t t-esc="node['folder_count']"/> <span>folders</span>
+                    </t>
+                </span>
+            </summary>
+            <div class="folder-children">
+                <t t-foreach="node['subfolders']" t-as="child_node">
+                    <t t-call="moval_external_documents.tree_visual_node_template">
+                        <t t-set="node" t-value="child_node"/>
+                    </t>
+                </t>
+                <t t-if="node['files']">
+                    <t t-foreach="node['files']" t-as="f">
+                        <div class="tree-item file">
+                            <i t-att-class="'fa ' + f['mime_icon'] + ' icon file-icon'"/>
+                            <span class="name">
+                                <a t-att-href="'/moval_external_documents/file/' + str(f['id']) + '/open'"
+                                   target="_blank"
+                                   t-esc="f['name']"/>
+                            </span>
+                            <span class="meta">
+                                <span t-esc="f['formatted_size']"/>
+                                <span t-esc="f['external_modified_date']"/>
+                                <span t-att-class="'status-badge status-' + (f['state'] or 'available')"
+                                      t-esc="f['state_label']"/>
+                            </span>
+                        </div>
+                    </t>
+                </t>
+                <t t-if="not node['subfolders'] and not node['files']">
+                    <div class="empty-folder">No files or sub-folders found.</div>
+                </t>
+            </div>
+        </details>
+    </template>
+
+    <template id="tree_visual_template">
+        <html>
+            <head>
+                <t t-call-assets="web.assets_common" t-js="false"/>
+                <style>
+                    body {
+                        margin: 0;
+                        padding: 12px;
+                        font-family: -apple-system, BlinkMacSystemFont,
+                            'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+                            sans-serif;
+                        background: #f8f9fa;
+                        font-size: 13px;
+                        color: #212529;
+                    }
+                    .toolbar {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        margin-bottom: 10px;
+                    }
+                    .toolbar-title {
+                        font-weight: 600;
+                        color: #495057;
+                    }
+                    .sync-btn {
+                        padding: 5px 12px;
+                        background: #28a745;
+                        color: #fff;
+                        border: none;
+                        border-radius: 4px;
+                        cursor: pointer;
+                        font-size: 12px;
+                    }
+                    .sync-btn:hover {
+                        background: #218838;
+                    }
+                    .sync-btn:disabled {
+                        background: #6c757d;
+                        cursor: not-allowed;
+                    }
+                    .tree-folder-node {
+                        margin-bottom: 8px;
+                        border: 1px solid #dee2e6;
+                        border-radius: 4px;
+                        background: #fff;
+                    }
+                    .folder-header {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 8px 12px;
+                        background: #e9ecef;
+                        border-radius: 4px 4px 0 0;
+                        font-weight: 600;
+                        cursor: pointer;
+                        list-style: none;
+                    }
+                    .folder-header .fa-folder-open-o {
+                        color: #4a90d9;
+                        font-size: 15px;
+                    }
+                    .ext-link {
+                        color: #6c757d;
+                        font-size: 12px;
+                        text-decoration: none;
+                    }
+                    .folder-counts {
+                        margin-left: auto;
+                        font-size: 11px;
+                        font-weight: 400;
+                        color: #6c757d;
+                    }
+                    .folder-children {
+                        padding: 6px 10px 8px 18px;
+                    }
+                    .status-badge {
+                        display: inline-block;
+                        padding: 1px 6px;
+                        border-radius: 8px;
+                        font-size: 10px;
+                        font-weight: 600;
+                        text-transform: uppercase;
+                    }
+                    .status-active, .status-available {
+                        background: #d4edda;
+                        color: #155724;
+                    }
+                    .status-missing {
+                        background: #fff3cd;
+                        color: #856404;
+                    }
+                    .status-error {
+                        background: #f8d7da;
+                        color: #721c24;
+                    }
+                    .tree-item.file {
+                        display: flex;
+                        align-items: center;
+                        gap: 8px;
+                        padding: 5px 8px;
+                        border-radius: 4px;
+                        margin-bottom: 2px;
+                    }
+                    .tree-item.file:hover {
+                        background: #f1f3f5;
+                    }
+                    .tree-item .icon {
+                        width: 18px;
+                        text-align: center;
+                        font-size: 14px;
+                        color: #6c757d;
+                    }
+                    .tree-item .name {
+                        flex: 1;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    .tree-item .meta {
+                        display: flex;
+                        gap: 12px;
+                        font-size: 11px;
+                        color: #6c757d;
+                        white-space: nowrap;
+                    }
+                    .tree-item a {
+                        color: #1f6feb;
+                        text-decoration: none;
+                    }
+                    .tree-item a:hover {
+                        text-decoration: underline;
+                    }
+                    .empty-state, .empty-folder {
+                        text-align: center;
+                        padding: 16px;
+                        color: #6c757d;
+                        font-size: 12px;
+                    }
+                </style>
+                <script>
+                    function syncExternalFolders(btn, url) {
+                        if (!btn || !url || btn.disabled) return;
+                        btn.disabled = true;
+                        var origHtml = btn.innerHTML;
+                        var statusEl = document.getElementById('sync-status-label');
+                        var syncingLabel = btn.getAttribute('data-syncing-label') || 'Syncing...';
+                        var syncedLabel = btn.getAttribute('data-synced-label') || 'Synced';
+                        btn.innerHTML = '<i class="fa fa-refresh fa-spin"/>';
+                        if (statusEl) {
+                            statusEl.textContent = syncingLabel;
+                            statusEl.style.display = 'inline';
+                        }
+                        var basePrefix = window.location.pathname.replace(/\/moval_external_documents\/.*$/, '');
+                        var targetUrl = (url.charAt(0) === '/' &amp;&amp; basePrefix) ? (basePrefix + url) : url;
+                        fetch(targetUrl, {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                jsonrpc: '2.0',
+                                method: 'call',
+                                params: {}
+                            })
+                        })
+                        .then(function(r) { return r.json(); })
+                        .then(function(d) {
+                            var res = d &amp;&amp; d.result ? d.result : d;
+                            if (res &amp;&amp; res.success) {
+                                if (statusEl) {
+                                    statusEl.style.color = '#155724';
+                                    statusEl.textContent = syncedLabel;
+                                }
+                                if (window.parent &amp;&amp; window.parent !== window) {
+                                    try {
+                                        window.parent.postMessage(
+                                            {type: 'moval_ext_doc_synced'},
+                                            window.location.origin
+                                        );
+                                    } catch (e) {}
+                                }
+                                setTimeout(function() {
+                                    location.reload();
+                                }, 600);
+                            } else {
+                                btn.disabled = false;
+                                btn.innerHTML = origHtml;
+                                if (statusEl) {
+                                    statusEl.style.color = '#721c24';
+                                    statusEl.textContent = (res &amp;&amp; res.error) ? res.error : 'Sync error';
+                                    statusEl.style.display = 'inline';
+                                }
+                            }
+                        })
+                        .catch(function(err) {
+                            btn.disabled = false;
+                            btn.innerHTML = origHtml;
+                            if (statusEl) {
+                                statusEl.style.color = '#721c24';
+                                statusEl.textContent = (err &amp;&amp; err.message) ? err.message : 'Sync error';
+                                statusEl.style.display = 'inline';
+                            }
+                        });
+                    }
+                    document.addEventListener('DOMContentLoaded', function() {
+                        var btn = document.querySelector('.sync-btn');
+                        if (btn &amp;&amp; !btn.disabled &amp;&amp; btn.getAttribute('data-auto-sync') === '1') {
+                            syncExternalFolders(btn, btn.getAttribute('data-sync-url'));
+                        }
+                    });
+                </script>
+            </head>
+            <body>
+                <div class="tree-container">
+                    <div class="toolbar">
+                        <span class="toolbar-title">Document Explorer</span>
+                        <t t-if="sync_url">
+                            <span style="display:inline-flex;align-items:center;gap:8px;">
+                                <span id="sync-status-label" style="display:none;font-size:11px;color:#6c757d;"/>
+                                <button type="button"
+                                        class="sync-btn"
+                                        title="Sync Folders"
+                                        t-att-data-sync-url="sync_url"
+                                        t-att-data-syncing-label="syncing_label"
+                                        t-att-data-synced-label="synced_label"
+                                        t-att-data-last-check-date="last_check_date or ''"
+                                        t-att-data-auto-sync="needs_auto_sync and '1' or '0'"
+                                        t-att-disabled="not is_manager and 'disabled' or None"
+                                        t-att-style="not is_manager and 'background:#6c757d;cursor:not-allowed;' or None"
+                                        onclick="if (this.disabled) return; syncExternalFolders(this, this.getAttribute('data-sync-url'))">
+                                    <i class="fa fa-refresh"/>
+                                </button>
+                            </span>
+                        </t>
+                    </div>
+                    <t t-if="folders">
+                        <t t-foreach="folders" t-as="folder_node">
+                            <t t-call="moval_external_documents.tree_visual_node_template">
+                                <t t-set="node" t-value="folder_node"/>
+                            </t>
+                        </t>
+                    </t>
+                    <t t-if="not folders">
+                        <div class="empty-state">
+                            <i class="fa fa-folder-open-o"/>
+                            <p>No external folders linked.</p>
+                        </div>
+                    </t>
+                    <t t-if="empty_reason">
+                        <div class="empty-folder" style="color:#856404;background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:10px 14px;margin-top:8px;">
+                            <i class="fa fa-exclamation-triangle" style="margin-right:6px;"/>
+                            <t t-esc="empty_reason"/>
+                        </div>
+                    </t>
+                </div>
+            </body>
+        </html>
+    </template>
+
+    <template id="assets_backend" name="moval_external_documents assets" inherit_id="web.assets_backend">
+        <xpath expr="." position="inside">
+            <script type="text/javascript" src="/moval_external_documents/static/src/js/ext_doc_sync_widget.js"/>
+        </xpath>
+    </template>
+</odoo>

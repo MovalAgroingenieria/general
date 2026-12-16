@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_ext_documents"
+              name="External Documents"
+              groups="moval_external_documents.group_ext_doc_user"
+              web_icon="moval_external_documents,static/description/icon.png"
+              sequence="1"/>
+
+    <menuitem id="menu_ext_documents_connection"
+              name="Connections"
+              groups="moval_external_documents.group_ext_doc_manager"
+              parent="menu_ext_documents"
+              action="action_ext_doc_connection"
+              sequence="10"/>
+
+    <menuitem id="menu_ext_documents_folder"
+              name="Folders"
+              parent="menu_ext_documents"
+              action="action_ext_doc_folder"
+              sequence="20"/>
+
+    <menuitem id="menu_ext_documents_file"
+              name="Files"
+              parent="menu_ext_documents"
+              action="action_ext_doc_file"
+              sequence="30"/>
+
+    <menuitem id="menu_ext_documents_import_log"
+              name="Import Logs"
+              groups="moval_external_documents.group_ext_doc_manager"
+              parent="menu_ext_documents"
+              action="action_ext_doc_import_log"
+              sequence="40"/>
+</odoo>

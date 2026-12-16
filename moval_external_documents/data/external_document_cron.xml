@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ir_cron_ext_doc_sync" model="ir.cron">
+        <field name="name">External Documents: Batch Sync Folders</field>
+        <field name="model">external.document.folder</field>
+        <field name="function">_cron_sync_external_folders</field>
+        <field name="args">(25,)</field>
+        <field name="interval_number">10</field>
+        <field name="interval_type">minutes</field>
+        <field name="numbercall">-1</field>
+        <field name="doall" eval="False"/>
+        <field name="active" eval="True"/>
+        <field name="user_id" ref="base.user_root"/>
+    </record>
+</odoo>

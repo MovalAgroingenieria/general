@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_ext_doc_explorer" model="ir.ui.view">
+        <field name="name">res.partner form explorer (moval_external_documents)</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="external_documents" string="External Documentation" groups="moval_external_documents.group_ext_doc_user" attrs="{'invisible': [('folder_count', '=', 0), ('document_count', '=', 0)]}">
+                    <field name="folder_count" invisible="1"/>
+                    <field name="document_count" invisible="1"/>
+                    <notebook>
+                        <page name="ext_doc_explorer" string="Document Explorer">
+                            <button name="action_sync_external_folders"
+                                    string="Sync Folders"
+                                    type="object"
+                                    icon="fa-refresh"
+                                    groups="moval_external_documents.group_ext_doc_manager"
+                                    attrs="{'invisible': [('folder_count', '=', 0)]}"/>
+                            <field name="ext_doc_explorer_html" widget="html" nolabel="1" readonly="1"/>
+                        </page>
+                        <page name="ext_doc_technical" string="Technical Details" groups="moval_external_documents.group_ext_doc_manager">
+                            <group>
+                                <field name="folder_count" readonly="1"/>
+                                <field name="document_count" readonly="1"/>
+                            </group>
+                            <button name="action_refresh_external_documents" string="Refresh" type="object" icon="fa-refresh" groups="moval_external_documents.group_ext_doc_manager"/>
+                            <button name="action_open_external_folders" string="External Folders" type="object" icon="fa-folder-open"/>
+                            <group string="External Folders">
+                                <field name="folder_ids" nolabel="1" readonly="1">
+                                    <tree string="Folders" create="0" edit="0">
+                                        <field name="origin_code"/>
+                                        <field name="connection_id"/>
+                                        <field name="external_drive_id"/>
+                                        <field name="external_item_id"/>
+                                        <field name="folder_link_html" widget="html"/>
+                                        <field name="folder_count"/>
+                                        <field name="file_count"/>
+                                        <field name="total_file_size"/>
+                                        <field name="state"/>
+                                        <field name="last_check_date"/>
+                                    </tree>
+                                </field>
+                            </group>
+                            <group string="External Files">
+                                <field name="external_file_ids" nolabel="1" readonly="1">
+                                    <tree string="Files" create="0" edit="0">
+                                        <field name="name"/>
+                                        <field name="folder_id"/>
+                                        <field name="external_item_id"/>
+                                        <field name="file_size"/>
+                                        <field name="mimetype"/>
+                                        <field name="file_link_html" widget="html"/>
+                                        <field name="external_modified_date"/>
+                                        <field name="state"/>
+                                        <button name="action_open_preview" type="object" icon="fa-external-link" title="Open in Browser"/>
+                                    </tree>
+                                </field>
+                            </group>
+                        </page>
+                    </notebook>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

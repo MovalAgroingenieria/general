@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ext_doc_import_log_line_tree" model="ir.ui.view">
+        <field name="name">external.document.import.log.line tree (moval_external_documents)</field>
+        <field name="model">external.document.import.log.line</field>
+        <field name="arch" type="xml">
+            <tree string="Import Detail Lines" create="0" edit="0" delete="0"
+                  decoration-danger="result in ('collision', 'error', 'reassignment_blocked')"
+                  decoration-warning="result in ('no_partner', 'special')"
+                  decoration-muted="result == 'excluded'"
+                  decoration-success="result in ('linked', 'already_linked')">
+                <field name="folder_code"/>
+                <field name="result"/>
+                <field name="matched_code"/>
+                <field name="matched_record_ids"/>
+                <field name="reason"/>
+                <field name="folder_link_html" widget="html"/>
+                <field name="external_item_id"/>
+                <field name="log_id"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_import_log_line_search" model="ir.ui.view">
+        <field name="name">external.document.import.log.line search (moval_external_documents)</field>
+        <field name="model">external.document.import.log.line</field>
+        <field name="arch" type="xml">
+            <search string="Import Detail Lines">
+                <field name="folder_code"/>
+                <field name="matched_code"/>
+                <field name="reason"/>
+                <field name="log_id"/>
+                <filter name="filter_exceptions" string="Exceptions to Review"
+                        domain="[('result', 'in', ('no_partner', 'collision', 'special', 'reassignment_blocked', 'error'))]"/>
+                <filter name="filter_no_partner" string="No Match" domain="[('result', '=', 'no_partner')]"/>
+                <filter name="filter_collision" string="Collisions" domain="[('result', '=', 'collision')]"/>
+                <filter name="filter_special" string="Special Codes" domain="[('result', '=', 'special')]"/>
+                <filter name="filter_excluded" string="Excluded" domain="[('result', '=', 'excluded')]"/>
+                <filter name="filter_linked" string="Linked" domain="[('result', 'in', ('linked', 'already_linked'))]"/>
+                <filter name="filter_error" string="Errors" domain="[('result', '=', 'error')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_result" string="Result" context="{'group_by': 'result'}"/>
+                    <filter name="group_by_log" string="Import Log" context="{'group_by': 'log_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_import_log_tree" model="ir.ui.view">
+        <field name="name">external.document.import.log tree (moval_external_documents)</field>
+        <field name="model">external.document.import.log</field>
+        <field name="arch" type="xml">
+            <tree string="Import Logs" create="0" edit="0"
+                  decoration-danger="state == 'error' or collision_count &gt; 0 or error_count &gt; 0"
+                  decoration-warning="state == 'paused' or no_match_count &gt; 0 or special_count &gt; 0"
+                  decoration-success="state == 'done' and exception_count == 0">
+                <field name="execution_date"/>
+                <field name="name"/>
+                <field name="connection_id"/>
+                <field name="user_id"/>
+                <field name="total_count"/>
+                <field name="linked_count"/>
+                <field name="already_linked_count"/>
+                <field name="excluded_count"/>
+                <field name="no_match_count"/>
+                <field name="collision_count"/>
+                <field name="special_count"/>
+                <field name="error_count"/>
+                <field name="exception_count" invisible="1"/>
+                <field name="state"/>
+                <button name="action_view_all_lines" type="object"
+                        string="Grouped View" icon="fa-sitemap"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_import_log_form" model="ir.ui.view">
+        <field name="name">external.document.import.log form (moval_external_documents)</field>
+        <field name="model">external.document.import.log</field>
+        <field name="arch" type="xml">
+            <form string="Import Log" create="0" edit="0">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="paused,done,error"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_all_lines" type="object"
+                                class="oe_stat_button" icon="fa-sitemap">
+                            <field name="total_count" widget="statinfo" string="Details"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Run Information">
+                            <field name="connection_id"/>
+                            <field name="execution_date"/>
+                            <field name="user_id"/>
+                            <field name="report_file" filename="report_filename"/>
+                            <field name="report_filename" invisible="1"/>
+                        </group>
+                        <group string="Summary">
+                            <field name="total_count"/>
+                            <field name="linked_count"/>
+                            <field name="already_linked_count"/>
+                            <field name="excluded_count"/>
+                            <field name="no_match_count"/>
+                            <field name="collision_count"/>
+                            <field name="special_count"/>
+                            <field name="blocked_count"/>
+                            <field name="error_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="exception_lines" string="Exceptions to Review">
+                            <field name="exception_line_ids" nolabel="1" readonly="1">
+                                <tree string="Exceptions to Review"
+                                      decoration-danger="result in ('collision', 'error', 'reassignment_blocked')"
+                                      decoration-warning="result in ('no_partner', 'special')">
+                                    <field name="folder_code"/>
+                                    <field name="result"/>
+                                    <field name="matched_code"/>
+                                    <field name="matched_record_ids"/>
+                                    <field name="reason"/>
+                                    <field name="folder_link_html" widget="html"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="excluded_lines" string="Excluded Folders">
+                            <field name="excluded_line_ids" nolabel="1" readonly="1">
+                                <tree string="Excluded Folders" decoration-muted="result == 'excluded'">
+                                    <field name="folder_code"/>
+                                    <field name="result"/>
+                                    <field name="reason"/>
+                                    <field name="folder_link_html" widget="html"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="detail_lines" string="All Folders">
+                            <field name="line_ids" nolabel="1" readonly="1">
+                                <tree string="All Folders"
+                                      decoration-danger="result in ('collision', 'error', 'reassignment_blocked')"
+                                      decoration-warning="result in ('no_partner', 'special')"
+                                      decoration-muted="result == 'excluded'"
+                                      decoration-success="result in ('linked', 'already_linked')">
+                                    <field name="folder_code"/>
+                                    <field name="result"/>
+                                    <field name="matched_code"/>
+                                    <field name="matched_record_ids"/>
+                                    <field name="reason"/>
+                                    <field name="folder_link_html" widget="html"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page name="summary_log" string="Execution Log">
+                            <field name="summary_log" nolabel="1" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ext_doc_import_log_search" model="ir.ui.view">
+        <field name="name">external.document.import.log search (moval_external_documents)</field>
+        <field name="model">external.document.import.log</field>
+        <field name="arch" type="xml">
+            <search string="Import Logs">
+                <field name="name"/>
+                <field name="connection_id"/>
+                <field name="user_id"/>
+                <filter name="filter_with_exceptions" string="With Exceptions" domain="[('exception_count', '&gt;', 0)]"/>
+                <filter name="filter_done" string="Completed" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_paused" string="Paused" domain="[('state', '=', 'paused')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_by_connection" string="Connection" context="{'group_by': 'connection_id'}"/>
+                    <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ext_doc_import_log" model="ir.actions.act_window">
+        <field name="name">Import Logs</field>
+        <field name="res_model">external.document.import.log</field>
+        <field name="view_type">form</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_ext_doc_import_log_search"/>
+    </record>
+
+    <record id="action_ext_doc_import_log_line" model="ir.actions.act_window">
+        <field name="name">Import Detail Lines</field>
+        <field name="res_model">external.document.import.log.line</field>
+        <field name="view_type">form</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="view_ext_doc_import_log_line_search"/>
+    </record>
+</odoo>
