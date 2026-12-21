@@ -380,43 +380,21 @@ summary['upserts'] = summary['created'] + summary['updated']
 summary['duration_seconds'] = int(round(time.time() - started))
 summary['problems'] = problems[:30]
 
-audit = {
-    'executed_at': fields.Datetime.now(),
-    'note': ('Test run: database writes are rolled back.' if is_test_run
-             else 'Real run.'),
-    'from_param': from_param,
-    'to_param': to_param,
-    'summary': summary,
-    'items': items,
-}
-content = json.dumps(audit, indent=2, sort_keys=True, default=repr)
-b64 = base64.b64encode(content)
-fname = 'irrimax_recent_readings_%s.json' % now.strftime('%Y%m%d_%H%M%S')
-attachment_vals = {
-    'name': fname,
-    'datas_fname': fname,
-    'datas': b64,
-    'mimetype': 'application/json',
-    'res_model': 'remotecontrol',
-    'res_id': Remote.id,
-}
-if is_test_run:
-    # Las pruebas se revierten: el audit se guarda en su propia transaccion.
-    try:
-        with env.registry.cursor() as audit_cr:
-            odoo_api.Environment(audit_cr, env.uid, {})[
-                'ir.attachment'].create(attachment_vals)
-        bag['audit_attachment_name'] = fname
-    except Exception as audit_error:
-        bag['audit_attachment_name'] = u'not stored: %s' % audit_error
-        _logger.exception('[IRRIMAX] Recent: audit not stored')
-else:
-    att = env['ir.attachment'].create(attachment_vals)
+_logger.info('[IRRIMAX] Recent readings summary: %s',
+             json.dumps(summary, sort_keys=True, default=repr))
+
+# El cron es diario: el chatter solo recibe un mensaje si hay algo que
+# revisar. Las pruebas se revierten y usan el audit JSON en su lugar.
+needs_attention = (
+    summary['stopped_early'] or summary['errors'] or
+    summary['devices_failed'] or summary['possible_gaps'] or problems)
+if needs_attention and not is_test_run:
     body = (
         u"[Irrimax] Recent readings (window %sh): created=%s updated=%s "
-        u"unchanged=%s errors=%s" % (
+        u"unchanged=%s errors=%s devices_failed=%s possible_gaps=%s" % (
             window_hours, summary['created'], summary['updated'],
-            summary['unchanged'], summary['errors']))
+            summary['unchanged'], summary['errors'],
+            summary['devices_failed'], summary['possible_gaps']))
     if summary['stopped_early']:
         body += u'<p>Stopped early: %s</p>' % escape(summary['stopped_early'])
     if problems:
@@ -425,21 +403,43 @@ else:
     # Un fallo del chatter nunca debe revertir las lecturas guardadas.
     try:
         with env.cr.savepoint():
-            Remote.message_post(body=body, attachment_ids=[att.id])
+            Remote.message_post(body=body)
     except Exception as post_error:
         env.clear()
         _logger.error('[IRRIMAX] Recent: summary not posted: %s', post_error)
-    bag['audit_attachment_id'] = att.id
+
+if is_test_run:
+    # Detalle completo solo en pruebas, en su propia transaccion para que
+    # sobreviva al rollback.
+    audit = {
+        'executed_at': fields.Datetime.now(),
+        'note': 'Test run: database writes are rolled back.',
+        'from_param': from_param,
+        'to_param': to_param,
+        'summary': summary,
+        'items': items,
+    }
+    fname = 'irrimax_recent_readings_%s.json' % now.strftime('%Y%m%d_%H%M%S')
+    try:
+        content = json.dumps(audit, indent=2, sort_keys=True, default=repr)
+        with env.registry.cursor() as audit_cr:
+            odoo_api.Environment(audit_cr, env.uid, {})[
+                'ir.attachment'].create({
+                    'name': fname,
+                    'datas_fname': fname,
+                    'datas': base64.b64encode(content),
+                    'mimetype': 'application/json',
+                    'res_model': 'remotecontrol',
+                    'res_id': Remote.id,
+                })
+        bag['audit_attachment_name'] = fname
+    except Exception as audit_error:
+        bag['audit_attachment_name'] = u'not stored: %s' % audit_error
+        _logger.exception('[IRRIMAX] Recent: audit not stored')
 
 bag['upserts'] = summary['upserts']
 bag['errors'] = summary['errors']
 bag['irrimax_recent_summary'] = summary
-
-_logger.info(
-    '[IRRIMAX] Recent sync finished: devices=%s created=%s updated=%s unchanged=%s errors=%s',
-    len(items), summary['created'], summary['updated'], summary['unchanged'],
-    summary['errors'],
-)
             ]]></field>
         </record>
 
