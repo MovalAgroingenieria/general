@@ -14,7 +14,10 @@
             <field name="readonly">True</field>
             <field name="connection_params"><![CDATA[
 {
-  "api_key": ""
+  "api_key": "",
+  "recent": {
+    "window_hours": 72
+  }
 }
             ]]></field>
             <field name="remotecontrol_help"><![CDATA[
@@ -30,6 +33,9 @@
 }</pre>
 <p>Irrimax has no login/token step, the API key is sent as a query
 parameter on every request.</p>
+<p><strong>recent.window_hours</strong> (optional, default <code>72</code>,
+allowed range 1-720): size of the time window, counted backwards from now,
+read by the <em>Irrimax: Get Recent Readings</em> procedure.</p>
 
 <h3>2) Endpoint Used</h3>
 <pre>GET /?cmd=getreadings&amp;key={api_key}&amp;name={sdb_name}&amp;from={YYYYMMDDHHMMSS}&amp;to={YYYYMMDDHHMMSS}</pre>
@@ -81,9 +87,19 @@ minutes, e.g.:</p>
 
 <h3>4) Available Procedures</h3>
 <ul>
+  <li><strong>Irrimax: Get Recent Readings</strong> → scheduled procedure.
+  Builds the per-device sensor plan and reads only the last
+  <code>recent.window_hours</code> hours (default 72), no matter when the
+  last stored reading is. Only new or changed readings are written, so the
+  overlap between runs is harmless. If a device has no readings inside the
+  window, the older history is <strong>not</strong> recovered: it is
+  reported as "historical gap kept" in the audit and in the chatter. Its
+  cron is created inactive: enable it after validating a manual run.</li>
   <li><strong>Irrimax: Daily Sync</strong> → builds the per-device sensor
-  plan (grouping sensors by <code>sdb_name</code>) and downloads/upserts
-  new readings for every mapped column.</li>
+  plan and downloads/upserts <em>everything</em> since the last stored
+  reading of the device (or its <code>start_date</code>). Its cron is
+  disabled; use it manually (device button) to recover a historical gap or
+  to load a new device, one device at a time.</li>
 </ul>
 
 <h3>5) Typical Workflow</h3>
@@ -112,7 +128,20 @@ exists). CSV timestamps (<code>YYYY/MM/DD HH:MM:SS</code>) are converted to
 contains, per device: the requested URL, HTTP status, points found and the
 number of upserts/errors.</p>
 
-<h3>8) Recommendations</h3>
+<h3>8) Changelog</h3>
+<ul>
+  <li><strong>1.0.2</strong>
+    <ul>
+      <li>New <em>Irrimax: Get Recent Readings</em> procedure (window based, cron inactive by default). The cron of the legacy <em>Daily Sync</em> is disabled by the migration.</li>
+      <li>Concurrent synchronizations of the same remote control are prevented with an advisory lock.</li>
+      <li>Each reading upsert runs in its own savepoint: a failing reading no longer aborts the rest of the device.</li>
+      <li>Readings are committed every 1000 upserts and at the end of each device. Commits are skipped in test runs, so dry-runs roll back cleanly.</li>
+      <li>Progress and error logging per device and batch. The <code>api_key</code> is no longer included in the audit file or logs.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>9) Recommendations</h3>
 <ul>
   <li>Verify that each device has a correct <code>sdb_name</code> and each
   sensor a correct <code>column</code> matching the CSV header exactly
@@ -227,9 +256,19 @@ bag['devices_plan_count'] = len(plan)
             <field name="readonly">True</field>
             <field name="code"><![CDATA[
 import csv
+import logging
 import time
 import StringIO
 from datetime import datetime
+
+_logger = logging.getLogger('remotecontrol_irrimax')
+BATCH_SIZE = 1000
+MAX_ERROR_SAMPLES = 5
+
+
+class BatchCommitError(Exception):
+    pass
+
 
 Remote = self.remote_id
 cfg = {}
@@ -248,12 +287,19 @@ if not plan:
 base_api = (base_url or '').rstrip('/')
 to_digits = ''.join(ch for ch in fields.Datetime.now() if ch.isdigit())
 to_param = to_digits[:14]
+is_test_run = env.context.get('remotecontrol_test_run')
 
 total_upserts = 0
 total_errors = 0
 items = []
+total_devices = len(plan)
 
-for device_plan in plan:
+_logger.info(
+    '[IRRIMAX] Sync start: remote_id=%s devices=%s batch_size=%s test_run=%s',
+    Remote.id, total_devices, BATCH_SIZE, bool(is_test_run),
+)
+
+for device_idx, device_plan in enumerate(plan, 1):
     device_id = device_plan['device_id']
     sdb_name = device_plan['sdb_name']
     sensor_configs = device_plan['sensors']
@@ -262,48 +308,66 @@ for device_plan in plan:
     url = '%s/?cmd=getreadings&key=%s&name=%s&from=%s&to=%s' % (
         base_api, api_key, sdb_name, from_param, to_param
     )
+    # La URL de auditoria y logs no incluye la api_key.
+    safe_url = '%s/?cmd=getreadings&name=%s&from=%s&to=%s' % (
+        base_api, sdb_name, from_param, to_param
+    )
+    item = {
+        'device_id': device_id,
+        'sdb_name': sdb_name,
+        'url': safe_url,
+        'points_found': 0,
+        'upserts': 0,
+        'errors': 0,
+    }
     try:
+        _logger.info(
+            '[IRRIMAX] Device %s/%s: device_id=%s sdb_name=%s from=%s',
+            device_idx, total_devices, device_id, sdb_name, from_param,
+        )
         resp = request_retry('GET', url, timeout=timeout)
+        item['status'] = resp.status_code
         if resp.status_code >= 400:
-            items.append({
-                'device_id': device_id,
-                'sdb_name': sdb_name,
-                'status': resp.status_code,
-                'error': (resp.text or '')[:400],
-                'url': url,
-            })
+            item['error'] = (resp.text or '')[:400]
+            item['errors'] = 1
             total_errors += 1
+            items.append(item)
+            _logger.warning(
+                '[IRRIMAX] Device %s/%s: HTTP %s',
+                device_idx, total_devices, resp.status_code,
+            )
             continue
         csv_text = resp.text or ''
         if isinstance(csv_text, unicode):
             csv_text = csv_text.encode('utf-8')
         rows = list(csv.reader(StringIO.StringIO(csv_text)))
         if not rows:
-            items.append({
-                'device_id': device_id,
-                'sdb_name': sdb_name,
-                'status': 200,
-                'points_found': 0,
-                'upserts': 0,
-                'errors': 0,
-                'url': url,
-            })
+            items.append(item)
+            _logger.info('[IRRIMAX] Device %s/%s: empty response', device_idx, total_devices)
             continue
         header = [col.strip() for col in rows[0]]
         column_index = dict((col_name, idx) for idx, col_name in enumerate(header))
         date_idx = column_index.get('Date Time')
         if date_idx is None:
-            items.append({
-                'device_id': device_id,
-                'sdb_name': sdb_name,
-                'status': 200,
-                'error': "Missing 'Date Time' column in CSV response",
-                'url': url,
-            })
+            item['error'] = "Missing 'Date Time' column in CSV response"
+            item['errors'] = 1
             total_errors += 1
+            items.append(item)
+            _logger.warning(
+                '[IRRIMAX] Device %s/%s: missing Date Time column',
+                device_idx, total_devices,
+            )
             continue
+        total_rows = len(rows) - 1
+        item['points_found'] = total_rows
         upserts = 0
         errs = 0
+        pending_upserts = 0
+        error_samples = []
+        _logger.info(
+            '[IRRIMAX] Device %s/%s: %s rows downloaded',
+            device_idx, total_devices, total_rows,
+        )
         for row in rows[1:]:
             if not row or len(row) <= date_idx:
                 continue
@@ -315,6 +379,10 @@ for device_plan in plan:
                 ts_str = ts_dt.strftime('%Y-%m-%d %H:%M:%S')
             except Exception:
                 errs += 1
+                if len(error_samples) < MAX_ERROR_SAMPLES:
+                    error_samples.append({
+                        'date': date_str, 'error': 'Date parse error',
+                    })
                 continue
             for sensor_cfg in sensor_configs:
                 sensor_id = sensor_cfg['sensor_id']
@@ -329,35 +397,84 @@ for device_plan in plan:
                     value = float(raw_value)
                 except Exception:
                     errs += 1
+                    if len(error_samples) < MAX_ERROR_SAMPLES:
+                        error_samples.append({
+                            'time': ts_str, 'column': column,
+                            'error': 'Invalid value: %s' % raw_value[:50],
+                        })
                     continue
                 try:
-                    Remote.upsert(
-                        'mdm.measurement.device.sensor.reading',
-                        {'sensor_id': sensor_id, 'measurement_time': ts_str},
-                        {'value': value, 'device_id': device_id}
-                    )
+                    # Un fallo PostgreSQL queda aislado y no contamina la transaccion.
+                    with env.cr.savepoint():
+                        Remote.upsert(
+                            'mdm.measurement.device.sensor.reading',
+                            {'sensor_id': sensor_id, 'measurement_time': ts_str},
+                            {'value': value, 'device_id': device_id}
+                        )
                     upserts += 1
-                except Exception:
+                    pending_upserts += 1
+                except Exception as upsert_error:
+                    env.clear()
                     errs += 1
+                    if len(error_samples) < MAX_ERROR_SAMPLES:
+                        error_samples.append({
+                            'time': ts_str, 'column': column,
+                            'error': str(upsert_error)[:200],
+                        })
+                    _logger.error(
+                        '[IRRIMAX] Upsert error: device_id=%s sensor_id=%s time=%s: %s',
+                        device_id, sensor_id, ts_str, upsert_error,
+                    )
+                    continue
+                if pending_upserts >= BATCH_SIZE:
+                    # Los lotes guardados permanecen si falla un dispositivo posterior.
+                    if not is_test_run:
+                        try:
+                            env.cr.commit()
+                        except Exception as commit_error:
+                            raise BatchCommitError(str(commit_error))
+                    pending_upserts = 0
+                    _logger.info(
+                        '[IRRIMAX] Device %s/%s: committed=%s errors=%s',
+                        device_idx, total_devices, upserts, errs,
+                    )
+        # Guardar el ultimo lote parcial de este dispositivo.
+        if pending_upserts and not is_test_run:
+            try:
+                env.cr.commit()
+            except Exception as commit_error:
+                raise BatchCommitError(str(commit_error))
+            _logger.info(
+                '[IRRIMAX] Device %s/%s: last batch committed; upserts=%s errors=%s',
+                device_idx, total_devices, upserts, errs,
+            )
+        item['upserts'] = upserts
+        item['errors'] = errs
+        if error_samples:
+            item['error_samples'] = error_samples
         total_upserts += upserts
         total_errors += errs
-        items.append({
-            'device_id': device_id,
-            'sdb_name': sdb_name,
-            'status': 200,
-            'points_found': len(rows) - 1,
-            'upserts': upserts,
-            'errors': errs,
-            'url': url,
-        })
-    except Exception as e:
-        items.append({
-            'device_id': device_id,
-            'sdb_name': sdb_name,
-            'status': -1,
-            'error': str(e),
-        })
+        items.append(item)
+        _logger.info(
+            '[IRRIMAX] Device %s/%s finished: upserts=%s errors=%s',
+            device_idx, total_devices, upserts, errs,
+        )
+    except BatchCommitError:
+        # No es seguro continuar si PostgreSQL no ha podido confirmar un lote.
+        _logger.exception('[IRRIMAX] Batch COMMIT failed; aborting synchronization')
+        raise
+    except Exception as device_error:
+        # El texto del error puede incluir la URL: se oculta la api_key.
+        device_error_text = str(device_error).replace(api_key, '***')
+        item['status'] = -1
+        item['errors'] += 1
+        item['error'] = device_error_text
         total_errors += 1
+        items.append(item)
+        _logger.error(
+            '[IRRIMAX] Device %s/%s failed: device_id=%s sdb_name=%s: %s',
+            device_idx, total_devices, device_id, sdb_name, device_error_text,
+        )
     time.sleep(1)
 
 audit = {
@@ -384,6 +501,11 @@ Remote.message_post(
 bag['upserts'] = total_upserts
 bag['errors'] = total_errors
 bag['audit_attachment_id'] = att.id
+
+_logger.info(
+    '[IRRIMAX] Sync finished: devices=%s upserts=%s errors=%s audit_id=%s',
+    len(items), total_upserts, total_errors, att.id,
+)
             ]]></field>
         </record>
 

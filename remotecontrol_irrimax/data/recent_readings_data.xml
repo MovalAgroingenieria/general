@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="remotecontrol_irrimax_action_get_recent_readings" model="remotecontrol.action">
+            <field name="name">Irrimax: Get Recent Readings</field>
+            <field name="remote_id" ref="remotecontrol_irrimax"/>
+            <field name="active">True</field>
+            <field name="rate_limit_seconds">0.0</field>
+            <field name="max_retries">3</field>
+            <field name="backoff">1.6</field>
+            <field name="readonly">True</field>
+            <field name="code"><![CDATA[
+import csv
+import logging
+import math
+import StringIO
+import time
+from datetime import datetime, timedelta
+from xml.sax.saxutils import escape
+
+from odoo import api as odoo_api
+from odoo.tools import float_compare
+
+_logger = logging.getLogger('remotecontrol_irrimax')
+BATCH_SIZE = 1000
+MAX_ERROR_SAMPLES = 5
+MAX_CONSECUTIVE_DEVICE_ERRORS = 3
+DEFAULT_WINDOW_HOURS = 72
+LOCK_KEY = 2061127
+started = time.time()
+# En las pruebas ("Probar") no se hace commit y todo se revierte.
+is_test_run = bool(env.context.get('remotecontrol_test_run'))
+Remote = self.remote_id
+Reading = env['mdm.measurement.device.sensor.reading'].with_context(
+    active_test=False)
+problems = []
+
+
+class BatchCommitError(Exception):
+    pass
+
+
+try:
+    cfg = json.loads(Remote.connection_params or '{}') or {}
+except Exception:
+    cfg = {}
+if not isinstance(cfg, dict):
+    cfg = {}
+api_key = (cfg.get('api_key') or '').strip()
+if not api_key:
+    raise Exception("Missing Irrimax credentials: set api_key in connection_params.")
+
+# Ajuste en connection_params: {"api_key": "...", "recent": {"window_hours": 72}}
+# Un valor invalido no detiene la ejecucion: se usa el valor por defecto.
+recent_cfg = cfg.get('recent')
+if not isinstance(recent_cfg, dict):
+    if recent_cfg is not None:
+        problems.append(u'Invalid "recent" configuration, using defaults')
+    recent_cfg = {}
+try:
+    window_hours = int(recent_cfg.get('window_hours', DEFAULT_WINDOW_HOURS))
+except (TypeError, ValueError):
+    window_hours = None
+if window_hours is None or not 1 <= window_hours <= 720:
+    problems.append(u'Invalid recent.window_hours %r, using %s' % (
+        recent_cfg.get('window_hours'), DEFAULT_WINDOW_HOURS))
+    window_hours = DEFAULT_WINDOW_HOURS
+
+plan = bag.get('devices_plan') or []
+if not plan:
+    raise Exception("No devices plan found in bag. Run 'Build Sensor Plan' first.")
+
+base_api = (base_url or '').rstrip('/')
+now = datetime.utcnow()
+window_start_dt = now - timedelta(hours=window_hours)
+window_start = window_start_dt.strftime('%Y-%m-%d %H:%M:%S')
+from_param = window_start_dt.strftime('%Y%m%d%H%M%S')
+to_param = now.strftime('%Y%m%d%H%M%S')
+
+summary = {
+    'window_hours': window_hours,
+    'window_start_utc': window_start,
+    'to_utc': now.strftime('%Y-%m-%d %H:%M:%S'),
+    'test_run': is_test_run,
+    'devices_planned': len(plan),
+    'devices_processed': 0,
+    'devices_failed': 0,
+    'points_found': 0,
+    'created': 0,
+    'updated': 0,
+    'unchanged': 0,
+    'outside_window': 0,
+    'errors': 0,
+    'possible_gaps': 0,
+    'stopped_early': u'',
+    'duration_seconds': 0,
+}
+items = []
+total_devices = len(plan)
+
+_logger.info(
+    '[IRRIMAX] Recent sync start: remote_id=%s devices=%s window_hours=%s '
+    'from=%s batch_size=%s test_run=%s',
+    Remote.id, total_devices, window_hours, window_start, BATCH_SIZE,
+    is_test_run,
+)
+
+
+def process_device(device_idx, device_plan):
+    device_id = device_plan['device_id']
+    sdb_name = device_plan['sdb_name']
+    sensor_configs = device_plan['sensors']
+    url = '%s/?cmd=getreadings&key=%s&name=%s&from=%s&to=%s' % (
+        base_api, api_key, sdb_name, from_param, to_param
+    )
+    # La URL de auditoria y logs no incluye la api_key.
+    safe_url = '%s/?cmd=getreadings&name=%s&from=%s&to=%s' % (
+        base_api, sdb_name, from_param, to_param
+    )
+    item = {
+        'device_id': device_id,
+        'sdb_name': sdb_name,
+        'url': safe_url,
+        'points_found': 0,
+        'created': 0,
+        'updated': 0,
+        'unchanged': 0,
+        'outside_window': 0,
+        'errors': 0,
+    }
+    # El plan trae la ultima lectura (o start_date) mas antigua del
+    # dispositivo: si es anterior a la ventana queda un hueco historico.
+    plan_from = str(device_plan.get('from_date') or '')[:19]
+    if len(plan_from) == 10:
+        plan_from += ' 00:00:00'
+    if plan_from and plan_from < window_start:
+        item['historical_gap_from'] = plan_from
+        summary['possible_gaps'] += 1
+        problems.append(
+            u'%s: historical gap kept (last reading/start %s UTC, '
+            u'window starts %s UTC)' % (sdb_name, plan_from, window_start))
+    try:
+        _logger.info(
+            '[IRRIMAX] Device %s/%s: device_id=%s sdb_name=%s from=%s',
+            device_idx, total_devices, device_id, sdb_name, from_param,
+        )
+        resp = request_retry('GET', url, timeout=timeout)
+        item['status'] = resp.status_code
+        if resp.status_code >= 400:
+            item['error'] = (resp.text or '')[:400].replace(api_key, '***')
+            item['errors'] = 1
+            summary['errors'] += 1
+            _logger.warning(
+                '[IRRIMAX] Device %s/%s: HTTP %s',
+                device_idx, total_devices, resp.status_code,
+            )
+            return item
+        csv_text = resp.text or ''
+        if isinstance(csv_text, unicode):
+            csv_text = csv_text.encode('utf-8')
+        rows = list(csv.reader(StringIO.StringIO(csv_text)))
+        if not rows:
+            _logger.info('[IRRIMAX] Device %s/%s: empty response', device_idx, total_devices)
+            return item
+        header = [col.strip() for col in rows[0]]
+        column_index = dict((col_name, idx) for idx, col_name in enumerate(header))
+        date_idx = column_index.get('Date Time')
+        if date_idx is None:
+            item['error'] = "Missing 'Date Time' column in CSV response"
+            item['errors'] = 1
+            summary['errors'] += 1
+            _logger.warning(
+                '[IRRIMAX] Device %s/%s: missing Date Time column',
+                device_idx, total_devices,
+            )
+            return item
+        total_rows = len(rows) - 1
+        item['points_found'] = total_rows
+        summary['points_found'] += total_rows
+
+        # Lo ya guardado en la ventana: solo se escribe lo nuevo o distinto.
+        existing_by_key = {}
+        sensor_ids = [sensor_cfg['sensor_id'] for sensor_cfg in sensor_configs]
+        for old_row in Reading.search_read([
+            ('sensor_id', 'in', sensor_ids),
+            ('measurement_time', '>=', window_start),
+        ], ['sensor_id', 'measurement_time', 'value', 'raw_value',
+            'measurement_transformation_type']):
+            existing_by_key[
+                (old_row['sensor_id'][0], old_row['measurement_time'])
+            ] = old_row
+
+        created = 0
+        updated = 0
+        unchanged = 0
+        outside_window = 0
+        errs = 0
+        pending = 0
+        error_samples = []
+        _logger.info(
+            '[IRRIMAX] Device %s/%s: %s rows downloaded, %s readings already stored in window',
+            device_idx, total_devices, total_rows, len(existing_by_key),
+        )
+        for row in rows[1:]:
+            if not row or len(row) <= date_idx:
+                continue
+            date_str = row[date_idx].strip()
+            if not date_str:
+                continue
+            try:
+                ts_dt = datetime.strptime(date_str, '%Y/%m/%d %H:%M:%S')
+                ts_str = ts_dt.strftime('%Y-%m-%d %H:%M:%S')
+            except Exception:
+                errs += 1
+                if len(error_samples) < MAX_ERROR_SAMPLES:
+                    error_samples.append({
+                        'date': date_str, 'error': 'Date parse error',
+                    })
+                continue
+            if ts_str < window_start:
+                outside_window += 1
+                continue
+            for sensor_cfg in sensor_configs:
+                sensor_id = sensor_cfg['sensor_id']
+                column = sensor_cfg['column']
+                col_idx = column_index.get(column)
+                if col_idx is None or col_idx >= len(row):
+                    continue
+                raw_value = row[col_idx].strip()
+                if not raw_value:
+                    continue
+                try:
+                    value = float(raw_value)
+                    if math.isnan(value) or math.isinf(value):
+                        raise ValueError(raw_value)
+                except Exception:
+                    errs += 1
+                    if len(error_samples) < MAX_ERROR_SAMPLES:
+                        error_samples.append({
+                            'time': ts_str, 'column': column,
+                            'error': 'Invalid value: %s' % raw_value[:50],
+                        })
+                    continue
+                old = existing_by_key.get((sensor_id, ts_str))
+                if old:
+                    # 'value' esta transformado: el valor de la API es 'raw_value'.
+                    old_value = (old['raw_value']
+                                 if old['measurement_transformation_type']
+                                 else old['value'])
+                    if float_compare(old_value, value, precision_digits=4) == 0:
+                        unchanged += 1
+                        continue
+                try:
+                    # Un fallo PostgreSQL queda aislado y no contamina la transaccion.
+                    with env.cr.savepoint():
+                        if old:
+                            Reading.browse(old['id']).write({
+                                'value': value, 'device_id': device_id,
+                            })
+                        else:
+                            Reading.create({
+                                'sensor_id': sensor_id,
+                                'measurement_time': ts_str,
+                                'value': value,
+                                'device_id': device_id,
+                            })
+                    if old:
+                        updated += 1
+                    else:
+                        created += 1
+                    pending += 1
+                except Exception as upsert_error:
+                    env.clear()
+                    errs += 1
+                    if len(error_samples) < MAX_ERROR_SAMPLES:
+                        error_samples.append({
+                            'time': ts_str, 'column': column,
+                            'error': str(upsert_error)[:200],
+                        })
+                    _logger.error(
+                        '[IRRIMAX] Upsert error: device_id=%s sensor_id=%s time=%s: %s',
+                        device_id, sensor_id, ts_str, upsert_error,
+                    )
+                    continue
+                if pending >= BATCH_SIZE:
+                    # Los lotes guardados permanecen si falla un dispositivo posterior.
+                    if not is_test_run:
+                        try:
+                            env.cr.commit()
+                        except Exception as commit_error:
+                            raise BatchCommitError(str(commit_error))
+                    pending = 0
+                    _logger.info(
+                        '[IRRIMAX] Device %s/%s: committed created=%s updated=%s errors=%s',
+                        device_idx, total_devices, created, updated, errs,
+                    )
+        # Guardar el ultimo lote parcial de este dispositivo.
+        if pending and not is_test_run:
+            try:
+                env.cr.commit()
+            except Exception as commit_error:
+                raise BatchCommitError(str(commit_error))
+            _logger.info(
+                '[IRRIMAX] Device %s/%s: last batch committed; created=%s updated=%s errors=%s',
+                device_idx, total_devices, created, updated, errs,
+            )
+        item.update({
+            'created': created,
+            'updated': updated,
+            'unchanged': unchanged,
+            'outside_window': outside_window,
+            'errors': errs,
+        })
+        if error_samples:
+            item['error_samples'] = error_samples
+        summary['created'] += created
+        summary['updated'] += updated
+        summary['unchanged'] += unchanged
+        summary['outside_window'] += outside_window
+        summary['errors'] += errs
+        _logger.info(
+            '[IRRIMAX] Device %s/%s finished: created=%s updated=%s unchanged=%s errors=%s',
+            device_idx, total_devices, created, updated, unchanged, errs,
+        )
+        return item
+    except BatchCommitError:
+        # No es seguro continuar si PostgreSQL no ha podido confirmar un lote.
+        _logger.exception('[IRRIMAX] Batch COMMIT failed; aborting synchronization')
+        raise
+    except Exception as device_error:
+        # El texto del error puede incluir la URL: se oculta la api_key.
+        device_error_text = str(device_error).replace(api_key, '***')
+        item['status'] = -1
+        item['errors'] += 1
+        item['error'] = device_error_text
+        summary['errors'] += 1
+        _logger.error(
+            '[IRRIMAX] Device %s/%s failed: device_id=%s sdb_name=%s: %s',
+            device_idx, total_devices, device_id, sdb_name, device_error_text,
+        )
+        return item
+
+
+# Bloqueo de sesion en un cursor aparte: sobrevive a los commits por lotes y
+# se libera siempre, aunque falle la transaccion principal.
+lock_cr = env.registry.cursor()
+try:
+    lock_cr.execute('SELECT pg_try_advisory_lock(%s, %s)', (int(Remote.id), LOCK_KEY))
+    locked = lock_cr.fetchone()[0]
+    if not locked:
+        summary['stopped_early'] = u'Another Irrimax synchronization is running'
+        _logger.warning('[IRRIMAX] %s', summary['stopped_early'])
+    consecutive_errors = 0
+    for device_idx, device_plan in enumerate(plan if locked else [], 1):
+        item = process_device(device_idx, device_plan)
+        items.append(item)
+        summary['devices_processed'] += 1
+        if item.get('error'):
+            summary['devices_failed'] += 1
+            consecutive_errors += 1
+        else:
+            consecutive_errors = 0
+        if consecutive_errors >= MAX_CONSECUTIVE_DEVICE_ERRORS:
+            # Errores repetidos son sistemicos (clave, caida de la API).
+            summary['stopped_early'] = (
+                u'%s consecutive device errors: %s' % (
+                    consecutive_errors, item.get('error')))
+            _logger.error('[IRRIMAX] Stopped early: %s', summary['stopped_early'])
+            break
+        time.sleep(1)
+finally:
+    try:
+        lock_cr.execute('SELECT pg_advisory_unlock(%s, %s)', (int(Remote.id), LOCK_KEY))
+    except Exception:
+        pass
+    lock_cr.close()
+
+summary['upserts'] = summary['created'] + summary['updated']
+summary['duration_seconds'] = int(round(time.time() - started))
+summary['problems'] = problems[:30]
+
+audit = {
+    'executed_at': fields.Datetime.now(),
+    'note': ('Test run: database writes are rolled back.' if is_test_run
+             else 'Real run.'),
+    'from_param': from_param,
+    'to_param': to_param,
+    'summary': summary,
+    'items': items,
+}
+content = json.dumps(audit, indent=2, sort_keys=True, default=repr)
+b64 = base64.b64encode(content)
+fname = 'irrimax_recent_readings_%s.json' % now.strftime('%Y%m%d_%H%M%S')
+attachment_vals = {
+    'name': fname,
+    'datas_fname': fname,
+    'datas': b64,
+    'mimetype': 'application/json',
+    'res_model': 'remotecontrol',
+    'res_id': Remote.id,
+}
+if is_test_run:
+    # Las pruebas se revierten: el audit se guarda en su propia transaccion.
+    try:
+        with env.registry.cursor() as audit_cr:
+            odoo_api.Environment(audit_cr, env.uid, {})[
+                'ir.attachment'].create(attachment_vals)
+        bag['audit_attachment_name'] = fname
+    except Exception as audit_error:
+        bag['audit_attachment_name'] = u'not stored: %s' % audit_error
+        _logger.exception('[IRRIMAX] Recent: audit not stored')
+else:
+    att = env['ir.attachment'].create(attachment_vals)
+    body = (
+        u"[Irrimax] Recent readings (window %sh): created=%s updated=%s "
+        u"unchanged=%s errors=%s" % (
+            window_hours, summary['created'], summary['updated'],
+            summary['unchanged'], summary['errors']))
+    if summary['stopped_early']:
+        body += u'<p>Stopped early: %s</p>' % escape(summary['stopped_early'])
+    if problems:
+        body += u'<ul>%s</ul>' % u''.join(
+            u'<li>%s</li>' % escape(problem) for problem in problems[:10])
+    # Un fallo del chatter nunca debe revertir las lecturas guardadas.
+    try:
+        with env.cr.savepoint():
+            Remote.message_post(body=body, attachment_ids=[att.id])
+    except Exception as post_error:
+        env.clear()
+        _logger.error('[IRRIMAX] Recent: summary not posted: %s', post_error)
+    bag['audit_attachment_id'] = att.id
+
+bag['upserts'] = summary['upserts']
+bag['errors'] = summary['errors']
+bag['irrimax_recent_summary'] = summary
+
+_logger.info(
+    '[IRRIMAX] Recent sync finished: devices=%s created=%s updated=%s unchanged=%s errors=%s',
+    len(items), summary['created'], summary['updated'], summary['unchanged'],
+    summary['errors'],
+)
+            ]]></field>
+        </record>
+
+        <record id="remotecontrol_irrimax_procedure_recent" model="remotecontrol.procedure">
+            <field name="name">Irrimax: Get Recent Readings</field>
+            <field name="remote_id" ref="remotecontrol_irrimax"/>
+            <field name="active">True</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="readonly">True</field>
+            <field name="procedure_for_readings" eval="False"/>
+        </record>
+
+        <record id="remotecontrol_irrimax_step_recent_10_plan" model="remotecontrol.step">
+            <field name="name">Build Sensor Plan</field>
+            <field name="procedure_id" ref="remotecontrol_irrimax_procedure_recent"/>
+            <field name="action_id" ref="remotecontrol_irrimax_action_build_sensor_plan"/>
+            <field name="sequence">10</field>
+        </record>
+
+        <record id="remotecontrol_irrimax_step_recent_20_readings" model="remotecontrol.step">
+            <field name="name">Get Recent Readings</field>
+            <field name="procedure_id" ref="remotecontrol_irrimax_procedure_recent"/>
+            <field name="action_id" ref="remotecontrol_irrimax_action_get_recent_readings"/>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- Inactive by default: enable after validating a manual run. -->
+        <record id="remotecontrol_irrimax_cron_recent" model="ir.cron">
+            <field name="name">RemoteControl: Irrimax: Get Recent Readings</field>
+            <field name="model">remotecontrol.procedure</field>
+            <field name="function">run</field>
+            <field name="args" eval="'([%s])' % ref('remotecontrol_irrimax_procedure_recent')"/>
+            <field name="active" eval="False"/>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(datetime.utcnow() + timedelta(days=1)).strftime('%Y-%m-%d 05:00:00')"/>
+            <field name="numbercall">-1</field>
+            <field name="doall" eval="False"/>
+            <field name="daylight_saving_time_resistant" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+
+        <record id="remotecontrol_irrimax_procedure_recent" model="remotecontrol.procedure">
+            <field name="cron_id" ref="remotecontrol_irrimax_cron_recent"/>
+        </record>
+
+    </data>
+</odoo>

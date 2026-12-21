@@ -6,7 +6,7 @@
     "name": "RemoteControl: Irrimax",
     "summary": "Remotecontrol Irrimax (REST) with default actions and "
                "procedures",
-    "version": "10.0.1.0.1",
+    "version": "10.0.1.0.2",
     "category": "Tools",
     "author": "Moval Agroingeniería",
     "website": "http://www.moval.es",
@@ -18,6 +18,7 @@
     ],
     "data": [
         "data/data.xml",
+        "data/recent_readings_data.xml",
     ],
     "uninstall_hook": "uninstall_hook",
     "installable": True,
