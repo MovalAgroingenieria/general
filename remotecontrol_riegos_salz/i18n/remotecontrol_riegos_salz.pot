@@ -280,7 +280,7 @@ msgstr ""
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
 msgid "The system uses these credentials to connect with the Riegos Salz web service.\n"
-"During the process, the password is automatically encrypted internally (<em>MD5 format</em>), ensuring that it is never sent in plain text."
+"The <code>password</code> field must contain the <strong>hash</strong> provided by Riegos Salz (not the plain-text password). It is sent to the web service as is, without any further transformation."
 msgstr ""
 
 #. module: remotecontrol_riegos_salz
@@ -306,7 +306,7 @@ msgstr ""
 
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
-msgid "Verify that the Riegos Salz username and password are correct. If the password changes, update it in Odoo as well."
+msgid "Verify that the Riegos Salz username and password hash are correct. If the hash changes, update it in Odoo as well."
 msgstr ""
 
 #. module: remotecontrol_riegos_salz
@@ -314,9 +314,10 @@ msgstr ""
 msgid "{\n"
 "  \"comando\": \"consultaHistoricos\",\n"
 "  \"correo\": \"USERNAME\",\n"
-"  \"contrasenya\": \"PASSWORD\",\n"
-"  \"variables\": [42955],\n"
-"  \"fechaIni\": \"2025-10-01 00:00:00\"\n"
+"  \"contrasenya\": \"PASSWORD_HASH\",\n"
+"  \"variables\": [42955, 42956],\n"
+"  \"fechaIni\": \"2025-10-01 00:00:00\",\n"
+"  \"fechaFin\": \"2025-10-29 00:00:00\"\n"
 "}"
 msgstr ""
 
@@ -338,6 +339,6 @@ msgstr ""
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
 msgid "{\n"
 "  \"username\": \"USERNAME\",\n"
-"  \"password\": \"PASSWORD\"\n"
+"  \"password\": \"PASSWORD_HASH\"\n"
 "}"
 msgstr ""

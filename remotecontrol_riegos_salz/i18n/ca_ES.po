@@ -287,9 +287,9 @@ msgstr "El sistema fa una petició per a cada sensor configurat, assegurant que 
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
 msgid "The system uses these credentials to connect with the Riegos Salz web service.\n"
-"During the process, the password is automatically encrypted internally (<em>MD5 format</em>), ensuring that it is never sent in plain text."
+"The <code>password</code> field must contain the <strong>hash</strong> provided by Riegos Salz (not the plain-text password). It is sent to the web service as is, without any further transformation."
 msgstr "El sistema utilitza aquestes credencials per connectar-se amb el servei web de Riegos Salz.\n"
-"Durant el procés, la contrasenya s’encripta automàticament en format intern (<em>MD5</em>), garantint que mai s’enviï en text pla."
+"El camp <code>password</code> ha de contenir el <strong>hash</strong> facilitat per Riegos Salz (no la contrasenya en text pla). S’envia al servei web tal qual, sense cap transformació addicional."
 
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
@@ -315,24 +315,26 @@ msgstr "Aquest sistema permet connectar Odoo amb la plataforma <strong>Riegos Sa
 
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
-msgid "Verify that the Riegos Salz username and password are correct. If the password changes, update it in Odoo as well."
-msgstr "Verifiqueu que l’usuari i la contrasenya de Riegos Salz siguin correctes. Si la contrasenya canvia, actualitzeu-la també a Odoo."
+msgid "Verify that the Riegos Salz username and password hash are correct. If the hash changes, update it in Odoo as well."
+msgstr "Verifiqueu que l’usuari i el hash de la contrasenya de Riegos Salz siguin correctes. Si el hash canvia, actualitzeu-lo també a Odoo."
 
 #. module: remotecontrol_riegos_salz
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
 msgid "{\n"
 "  \"comando\": \"consultaHistoricos\",\n"
 "  \"correo\": \"USERNAME\",\n"
-"  \"contrasenya\": \"PASSWORD\",\n"
-"  \"variables\": [42955],\n"
-"  \"fechaIni\": \"2025-10-01 00:00:00\"\n"
+"  \"contrasenya\": \"PASSWORD_HASH\",\n"
+"  \"variables\": [42955, 42956],\n"
+"  \"fechaIni\": \"2025-10-01 00:00:00\",\n"
+"  \"fechaFin\": \"2025-10-29 00:00:00\"\n"
 "}"
 msgstr "{\n"
 "  \"comando\": \"consultaHistoricos\",\n"
 "  \"correo\": \"USUARI\",\n"
-"  \"contrasenya\": \"CONTRASENYA\",\n"
-"  \"variables\": [42955],\n"
-"  \"fechaIni\": \"2025-10-01 00:00:00\"\n"
+"  \"contrasenya\": \"HASH_CONTRASENYA\",\n"
+"  \"variables\": [42955, 42956],\n"
+"  \"fechaIni\": \"2025-10-01 00:00:00\",\n"
+"  \"fechaFin\": \"2025-10-29 00:00:00\"\n"
 "}"
 
 #. module: remotecontrol_riegos_salz
@@ -357,9 +359,9 @@ msgstr "{\n"
 #: model:remotecontrol,remotecontrol_help:remotecontrol_riegos_salz.remotecontrol_riegos_salz
 msgid "{\n"
 "  \"username\": \"USERNAME\",\n"
-"  \"password\": \"PASSWORD\"\n"
+"  \"password\": \"PASSWORD_HASH\"\n"
 "}"
 msgstr "{\n"
 "  \"username\": \"USUARI\",\n"
-"  \"password\": \"CONTRASENYA\"\n"
+"  \"password\": \"HASH_CONTRASENYA\"\n"
 "}"
