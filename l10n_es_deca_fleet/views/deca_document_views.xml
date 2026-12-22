@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_deca_document_form" model="ir.ui.view">
+        <field name="name">deca.document.form.inherit.l10n_es_deca_fleet</field>
+        <field name="model">deca.document</field>
+        <field name="inherit_id" ref="l10n_es_deca.view_deca_document_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_partner_id']" position="before">
+                <field name="company_id" invisible="1" />
+            </xpath>
+            <xpath expr="//field[@name='driver_partner_id']" position="attributes">
+                <attribute name="domain">
+                    ['|', ('company_id', '=', False), ('company_id', '=', company_id)]
+                </attribute>
+            </xpath>
+            <xpath expr="//field[@name='vehicle_plate']" position="before">
+                <field
+                    name="fleet_vehicle_id"
+                    readonly="state != 'draft'"
+                    invisible="state != 'draft'"
+                />
+                <field
+                    name="fleet_vehicle_name"
+                    readonly="1"
+                    invisible="state == 'draft'"
+                />
+            </xpath>
+            <xpath expr="//field[@name='trailer_plate']" position="before">
+                <field
+                    name="fleet_trailer_id"
+                    readonly="state != 'draft'"
+                    invisible="state != 'draft'"
+                />
+                <field
+                    name="fleet_trailer_name"
+                    readonly="1"
+                    invisible="state == 'draft'"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_deca_version_form" model="ir.ui.view">
+        <field name="name">deca.version.form.inherit.l10n_es_deca_fleet</field>
+        <field name="model">deca.version</field>
+        <field name="inherit_id" ref="l10n_es_deca.view_deca_version_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vehicle_plate']" position="before">
+                <field name="fleet_vehicle_name" />
+            </xpath>
+            <xpath expr="//field[@name='vehicle_plate']" position="after">
+                <field name="trailer_plate" />
+                <field name="fleet_trailer_name" />
+            </xpath>
+        </field>
+    </record>
+</odoo>
