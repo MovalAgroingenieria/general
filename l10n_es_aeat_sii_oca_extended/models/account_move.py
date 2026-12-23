@@ -3,11 +3,30 @@
 
 import json
 
-from odoo import models
+from odoo import models, api
 
 
 class AccountMove(models.Model):
     _inherit = "account.move"
+
+    @api.depends("fiscal_position_id")
+    def _compute_sii_registration_key(self):
+        super()._compute_sii_registration_key()
+        sii_key_obj = self.env["aeat.sii.mapping.registration.keys"]
+        for document in self:
+            # Assign the default SII registration key when no specific
+            # key has been assigned by the fiscal position.
+            if document.sii_enabled and not document.sii_registration_key:
+                mapping_key = document._get_mapping_key()
+                domain = [
+                    ("code", "=", "01"),
+                    (
+                        "type",
+                        "=",
+                        "sale" if mapping_key.startswith("out_") else "purchase",
+                    ),
+                ]
+                document.sii_registration_key = sii_key_obj.search(domain, limit=1)
 
     def _get_sii_identifier(self):
         self.ensure_one()
@@ -44,12 +63,14 @@ class AccountMove(models.Model):
                     "IDOtro": {
                         "CodigoPais": country_code,
                         "IDType": identifier_type,
-                        "ID": vat_country_code + identifier
-                        if self._aeat_get_partner()._map_aeat_country_code(
-                            vat_country_code
-                        )
-                        in self._aeat_get_partner()._get_aeat_europe_codes()
-                        else identifier,
+                        "ID": (
+                            vat_country_code + identifier
+                            if self._aeat_get_partner()._map_aeat_country_code(
+                                vat_country_code
+                            )
+                            in self._aeat_get_partner()._get_aeat_europe_codes()
+                            else identifier
+                        ),
                     },
                 }
         elif gen_type == 2:
@@ -71,7 +92,11 @@ class AccountMove(models.Model):
 
     def _post(self, *args, **kwargs):
         sent_states = ("sent", "sent_w_errors", "sent_modified")
-        if any(self.filtered(lambda move: move.sii_enabled and move.aeat_state in sent_states)):
+        if any(
+            self.filtered(
+                lambda move: move.sii_enabled and move.aeat_state in sent_states
+            )
+        ):
             # pylint: disable=W0642
             self = self.with_context(_sii_only_analytic_change=True)
         return super()._post(*args, **kwargs)
